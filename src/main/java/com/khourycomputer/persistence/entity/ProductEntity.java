@@ -55,6 +55,9 @@ public record ProductEntity(
         boolean featured,
 
         @Column("featured_marked_at")
-        LocalDateTime featuredMarkedAt
+        LocalDateTime featuredMarkedAt,
+
+        @Column("active")
+        boolean active
 ) {
 }

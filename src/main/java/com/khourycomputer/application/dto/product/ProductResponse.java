@@ -25,7 +25,8 @@ public record ProductResponse(
         boolean bestSeller,
         LocalDateTime bestSellerMarkedAt,
         boolean featured,
-        LocalDateTime featuredMarkedAt
+        LocalDateTime featuredMarkedAt,
+        boolean active
 ) {
 
     public List<ProductSpecificationResponse>

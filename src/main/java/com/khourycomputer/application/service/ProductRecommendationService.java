@@ -75,6 +75,7 @@ public class ProductRecommendationService {
                                         .getCategoryId()
                         )
                         .stream()
+                        .filter(Product::isActive)
                         .filter(candidate ->
                                 !candidate.getId().equals(
                                         viewedProduct.getId()

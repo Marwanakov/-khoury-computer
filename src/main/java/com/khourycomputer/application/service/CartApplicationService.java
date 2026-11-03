@@ -12,6 +12,7 @@ import com.khourycomputer.domain.model.CartItem;
 import com.khourycomputer.domain.model.Product;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Objects;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public class CartApplicationService {
                 Product product = productRepository.findById(request.productId())
                                 .orElseThrow(() -> new IllegalArgumentException("Product not found."));
 
+                validateProductVisible(product);
                 validateStock(product, request.quantity());
 
                 Cart cart = refreshCartPrices(
@@ -93,6 +95,7 @@ public class CartApplicationService {
                 Product product = productRepository.findById(request.productId())
                                 .orElseThrow(() -> new IllegalArgumentException("Product not found."));
 
+                validateProductVisible(product);
                 validateStock(product, request.quantity());
 
                 Cart cart = cartRepository.findByUserId(userId)
@@ -228,6 +231,16 @@ public class CartApplicationService {
                 }
         }
 
+        private void validateProductVisible(
+                        Product product) {
+                if (product.isActive()) {
+                        return;
+                }
+
+                throw new IllegalArgumentException(
+                                "This product is no longer available.");
+        }
+
         private void validateStock(Product product, int quantity) {
                 if (quantity <= product.getStockQuantity()) {
                         return;
@@ -277,6 +290,7 @@ public class CartApplicationService {
                 List<CartItem> refreshedItems = cart.getItems()
                                 .stream()
                                 .map(this::refreshCartItemPrice)
+                                .filter(Objects::nonNull)
                                 .toList();
 
                 return new Cart(
@@ -287,11 +301,15 @@ public class CartApplicationService {
 
         private CartItem refreshCartItemPrice(
                         CartItem item) {
-                Product product = productRepository.findById(
-                                item.getProductId())
+                Product product = productRepository
+                                .findById(item.getProductId())
                                 .orElseThrow(() -> new IllegalArgumentException(
                                                 "Product not found: "
                                                                 + item.getProductName()));
+
+                if (!product.isActive()) {
+                        return null;
+                }
 
                 BigDecimal effectiveUnitPrice = productPricingService
                                 .getEffectiveUnitPrice(product);

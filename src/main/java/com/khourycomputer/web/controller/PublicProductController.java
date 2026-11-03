@@ -9,6 +9,7 @@ import com.khourycomputer.application.dto.recommendation.ProductRecommendationRe
 import com.khourycomputer.application.service.ProductRecommendationService;
 import com.khourycomputer.web.viewmodel.product.ProductRecommendationSectionFactory;
 import com.khourycomputer.application.service.ProductImageApplicationService;
+import org.springframework.security.core.Authentication;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -162,9 +163,13 @@ public class PublicProductController {
         @GetMapping("/products/{productId}")
         public String showProductDetailsPage(
                         @PathVariable Long productId,
+                        Authentication authentication,
                         Model model) {
-                ProductResponse product = productApplicationService.getProductById(
-                                productId);
+                ProductResponse product = isAdmin(authentication)
+                                ? productApplicationService.getProductById(
+                                                productId)
+                                : productApplicationService
+                                                .getVisibleProductById(productId);
 
                 CategoryResponse category = categoryApplicationService.getCategoryById(
                                 product.categoryId());
@@ -201,6 +206,20 @@ public class PublicProductController {
                                 productImages);
 
                 return "public/product-details";
+        }
+
+        private boolean isAdmin(
+                        Authentication authentication) {
+                if (authentication == null
+                                || !authentication.isAuthenticated()) {
+                        return false;
+                }
+
+                return authentication
+                                .getAuthorities()
+                                .stream()
+                                .anyMatch(authority -> "ROLE_ADMIN".equals(
+                                                authority.getAuthority()));
         }
 
 }

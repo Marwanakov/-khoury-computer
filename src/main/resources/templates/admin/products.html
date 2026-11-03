@@ -36,7 +36,8 @@
     returnStatus=${selectedStatus},
     returnMinPrice=${minPrice},
     returnMaxPrice=${maxPrice},
-    returnCollection=${selectedCollection}
+    returnCollection=${selectedCollection},
+    returnActive=${selectedActive}
   )}"
             >
               Add Product
@@ -85,6 +86,18 @@
             <div class="admin-summary-card summary-featured">
               <span>Featured</span>
               <strong th:text="${featuredCount}">0</strong>
+            </div>
+
+            <div class="admin-summary-card summary-visible">
+              <span>Visible</span>
+
+              <strong th:text="${visibleCount}">0</strong>
+            </div>
+
+            <div class="admin-summary-card summary-hidden">
+              <span>Hidden</span>
+
+              <strong th:text="${hiddenCount}">0</strong>
             </div>
 
             <div class="admin-summary-card summary-available">
@@ -212,6 +225,32 @@
               </div>
 
               <div class="admin-filter-field">
+                <label for="active"> Visibility </label>
+
+                <select id="active" name="active" class="form-select">
+                  <option value="" th:selected="${selectedActive == null}">
+                    All products
+                  </option>
+
+                  <option
+                    value="true"
+                    th:selected="${selectedActive != null
+        and selectedActive}"
+                  >
+                    Visible
+                  </option>
+
+                  <option
+                    value="false"
+                    th:selected="${selectedActive != null
+        and !selectedActive}"
+                  >
+                    Hidden
+                  </option>
+                </select>
+              </div>
+
+              <div class="admin-filter-field">
                 <label for="minPrice"> Minimum price </label>
 
                 <input
@@ -295,7 +334,12 @@
                 </thead>
 
                 <tbody>
-                  <tr th:each="product : ${products}">
+                  <tr
+                    th:each="product : ${products}"
+                    th:classappend="${!product.active()}
+    ? ' admin-product-row-hidden'
+    : ''"
+                  >
                     <td>
                       <div class="admin-product-identity">
                         <div class="admin-product-image">
@@ -321,6 +365,12 @@
                             </strong>
 
                             <div class="admin-product-promotion-badges">
+                              <span
+                                th:if="${!product.active()}"
+                                class="admin-hidden-product-badge"
+                              >
+                                HIDDEN
+                              </span>
                               <span
                                 th:if="${product.newArrival()}"
                                 class="admin-new-arrival-badge"
@@ -432,11 +482,66 @@
     returnStatus=${selectedStatus},
     returnMinPrice=${minPrice},
     returnMaxPrice=${maxPrice},
-    returnCollection=${selectedCollection}
+    returnCollection=${selectedCollection},
+    returnActive=${selectedActive}
   )}"
                         >
                           Edit
                         </a>
+
+                        <form
+                          th:if="${product.active()}"
+                          th:action="@{/admin/products/{id}/hide(
+    id=${product.id()},
+    keyword=${keyword},
+    categoryId=${selectedCategoryId},
+    status=${selectedStatus},
+    minPrice=${minPrice},
+    maxPrice=${maxPrice},
+    collection=${selectedCollection},
+    active=${selectedActive}
+  )}"
+                          method="post"
+                          class="admin-product-visibility-form"
+                        >
+                          <button
+                            type="submit"
+                            class="btn btn-sm btn-outline-danger admin-product-hide-button"
+                            th:attr="data-product-name=${product.name()}"
+                            onclick="
+                              return window.confirm(
+                                'Hide &quot;' +
+                                  this.dataset.productName +
+                                  '&quot; from customers?',
+                              );
+                            "
+                          >
+                            Hide
+                          </button>
+                        </form>
+
+                        <form
+                          th:if="${!product.active()}"
+                          th:action="@{/admin/products/{id}/show(
+    id=${product.id()},
+    keyword=${keyword},
+    categoryId=${selectedCategoryId},
+    status=${selectedStatus},
+    minPrice=${minPrice},
+    maxPrice=${maxPrice},
+    collection=${selectedCollection},
+    active=${selectedActive}
+  )}"
+                          method="post"
+                          class="admin-product-visibility-form"
+                        >
+                          <button
+                            type="submit"
+                            class="btn btn-sm btn-success admin-product-show-button"
+                          >
+                            Show
+                          </button>
+                        </form>
                       </div>
                     </td>
                   </tr>

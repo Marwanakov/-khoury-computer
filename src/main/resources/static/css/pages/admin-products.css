@@ -225,7 +225,7 @@
   display: grid;
   grid-template-columns:
     minmax(220px, 1.6fr)
-    repeat(5, minmax(125px, 1fr))
+    repeat(6, minmax(125px, 1fr))
     minmax(165px, 0.8fr);
   gap: 1rem;
   align-items: end;
@@ -1526,4 +1526,66 @@
   opacity: 0.62;
   pointer-events: none;
   transition: opacity 0.15s ease;
+}
+
+/* =========================
+   Product Visibility
+========================= */
+
+.summary-visible::before {
+  background-color: #0891b2;
+}
+
+.summary-hidden::before {
+  background-color: #64748b;
+}
+
+.admin-hidden-product-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0.3rem 0.5rem;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 950;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  background-color: #475569;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  box-shadow: 0 5px 12px rgba(51, 65, 85, 0.16);
+}
+
+.admin-products-table tbody
+tr.admin-product-row-hidden {
+  background-color: #f8fafc;
+}
+
+.admin-products-table tbody
+tr.admin-product-row-hidden:hover {
+  background-color: #f1f5f9;
+}
+
+.admin-product-row-hidden
+.admin-product-image img {
+  filter: grayscale(0.8);
+  opacity: 0.64;
+}
+
+.admin-product-row-hidden
+.admin-product-name-row > strong {
+  color: #64748b;
+}
+
+.admin-product-visibility-form {
+  margin: 0;
+}
+
+.admin-product-hide-button,
+.admin-product-show-button {
+  min-width: 58px;
+}
+
+.admin-product-show-button {
+  font-weight: 850;
 }

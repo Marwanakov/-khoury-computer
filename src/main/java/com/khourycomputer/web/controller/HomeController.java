@@ -23,201 +23,141 @@ import java.util.stream.Collectors;
 @Controller
 public class HomeController {
 
-    private static final int
-            MAXIMUM_COLLECTION_PRODUCTS = 15;
+        private static final int MAXIMUM_COLLECTION_PRODUCTS = 15;
 
-    private final CategoryApplicationService
-            categoryApplicationService;
+        private final CategoryApplicationService categoryApplicationService;
 
-    private final HeroSlideApplicationService
-            heroSlideApplicationService;
+        private final HeroSlideApplicationService heroSlideApplicationService;
 
-    private final ProductApplicationService
-            productApplicationService;
+        private final ProductApplicationService productApplicationService;
 
-    private final ProductDealApplicationService
-            productDealApplicationService;
+        private final ProductDealApplicationService productDealApplicationService;
 
-    public HomeController(
-            CategoryApplicationService
-                    categoryApplicationService,
-            HeroSlideApplicationService
-                    heroSlideApplicationService,
-            ProductApplicationService
-                    productApplicationService,
-            ProductDealApplicationService
-                    productDealApplicationService
-    ) {
-        this.categoryApplicationService =
-                categoryApplicationService;
+        public HomeController(
+                        CategoryApplicationService categoryApplicationService,
+                        HeroSlideApplicationService heroSlideApplicationService,
+                        ProductApplicationService productApplicationService,
+                        ProductDealApplicationService productDealApplicationService) {
+                this.categoryApplicationService = categoryApplicationService;
 
-        this.heroSlideApplicationService =
-                heroSlideApplicationService;
+                this.heroSlideApplicationService = heroSlideApplicationService;
 
-        this.productApplicationService =
-                productApplicationService;
+                this.productApplicationService = productApplicationService;
 
-        this.productDealApplicationService =
-                productDealApplicationService;
-    }
+                this.productDealApplicationService = productDealApplicationService;
+        }
 
-    @GetMapping("/")
-    public String showHomePage(Model model) {
-        List<CategoryResponse> categories =
-                categoryApplicationService
-                        .listCategories()
-                        .stream()
-                        .sorted(
-                                Comparator.comparing(
-                                        CategoryResponse::name,
-                                        String.CASE_INSENSITIVE_ORDER
-                                )
-                        )
-                        .toList();
+        @GetMapping("/")
+        public String showHomePage(Model model) {
+                List<CategoryResponse> categories = categoryApplicationService
+                                .listCategories()
+                                .stream()
+                                .sorted(
+                                                Comparator.comparing(
+                                                                CategoryResponse::name,
+                                                                String.CASE_INSENSITIVE_ORDER))
+                                .toList();
 
-        List<ProductResponse> allProducts =
-                productApplicationService
-                        .listProducts();
+                List<ProductResponse> allProducts = productApplicationService
+                                .listVisibleProducts();
 
-        List<ProductResponse> featuredProducts =
-                productApplicationService
-                        .listFeaturedProducts();
+                List<ProductResponse> featuredProducts = productApplicationService
+                                .listFeaturedProducts();
 
-        List<ProductDealResponse> activeDeals =
-                productDealApplicationService
-                        .listActiveDeals();
+                List<ProductDealResponse> activeDeals = productDealApplicationService
+                                .listActiveDeals();
 
-        Map<Long, ProductResponse> productsById =
-                allProducts.stream()
-                        .collect(
-                                Collectors.toMap(
-                                        ProductResponse::id,
-                                        Function.identity()
-                                )
-                        );
+                Map<Long, ProductResponse> productsById = allProducts.stream()
+                                .collect(
+                                                Collectors.toMap(
+                                                                ProductResponse::id,
+                                                                Function.identity()));
 
-        Map<Long, ProductDealResponse>
-                activeDealsByProductId =
-                activeDeals.stream()
-                        .collect(
-                                Collectors.toMap(
-                                        ProductDealResponse::productId,
-                                        Function.identity(),
-                                        (firstDeal, secondDeal) ->
-                                                firstDeal
-                                )
-                        );
+                Map<Long, ProductDealResponse> activeDealsByProductId = activeDeals.stream()
+                                .collect(
+                                                Collectors.toMap(
+                                                                ProductDealResponse::productId,
+                                                                Function.identity(),
+                                                                (firstDeal, secondDeal) -> firstDeal));
 
-        List<ProductCardViewModel> homeDeals =
-                activeDeals.stream()
-                        .map(deal -> {
-                            ProductResponse product =
-                                    productsById.get(
-                                            deal.productId()
-                                    );
+                List<ProductCardViewModel> homeDeals = activeDeals.stream()
+                                .map(deal -> {
+                                        ProductResponse product = productsById.get(
+                                                        deal.productId());
 
-                            if (product == null) {
-                                return null;
-                            }
+                                        if (product == null) {
+                                                return null;
+                                        }
 
-                            return new ProductCardViewModel(
-                                    product,
-                                    deal
-                            );
-                        })
-                        .filter(Objects::nonNull)
-                        .limit(MAXIMUM_COLLECTION_PRODUCTS)
-                        .toList();
+                                        return new ProductCardViewModel(
+                                                        product,
+                                                        deal);
+                                })
+                                .filter(Objects::nonNull)
+                                .limit(MAXIMUM_COLLECTION_PRODUCTS)
+                                .toList();
 
-        List<ProductCardViewModel> homeNewArrivals =
-                allProducts.stream()
-                        .filter(ProductResponse::newArrival)
-                        .sorted(
-                                Comparator.comparing(
-                                        ProductResponse::
-                                                newArrivalMarkedAt
-                                ).reversed()
-                        )
-                        .limit(MAXIMUM_COLLECTION_PRODUCTS)
-                        .map(product ->
-                                new ProductCardViewModel(
-                                        product,
-                                        activeDealsByProductId.get(
-                                                product.id()
-                                        )
-                                )
-                        )
-                        .toList();
+                List<ProductCardViewModel> homeNewArrivals = allProducts.stream()
+                                .filter(ProductResponse::newArrival)
+                                .sorted(
+                                                Comparator.comparing(
+                                                                ProductResponse::newArrivalMarkedAt).reversed())
+                                .limit(MAXIMUM_COLLECTION_PRODUCTS)
+                                .map(product -> new ProductCardViewModel(
+                                                product,
+                                                activeDealsByProductId.get(
+                                                                product.id())))
+                                .toList();
 
-        List<ProductCardViewModel> homeBestSellers =
-                allProducts.stream()
-                        .filter(ProductResponse::bestSeller)
-                        .sorted(
-                                Comparator.comparing(
-                                        ProductResponse::
-                                                bestSellerMarkedAt
-                                ).reversed()
-                        )
-                        .limit(MAXIMUM_COLLECTION_PRODUCTS)
-                        .map(product ->
-                                new ProductCardViewModel(
-                                        product,
-                                        activeDealsByProductId.get(
-                                                product.id()
-                                        )
-                                )
-                        )
-                        .toList();
+                List<ProductCardViewModel> homeBestSellers = allProducts.stream()
+                                .filter(ProductResponse::bestSeller)
+                                .sorted(
+                                                Comparator.comparing(
+                                                                ProductResponse::bestSellerMarkedAt).reversed())
+                                .limit(MAXIMUM_COLLECTION_PRODUCTS)
+                                .map(product -> new ProductCardViewModel(
+                                                product,
+                                                activeDealsByProductId.get(
+                                                                product.id())))
+                                .toList();
 
-        List<ProductCardViewModel> homeFeaturedProducts =
-                featuredProducts.stream()
-                        .limit(MAXIMUM_COLLECTION_PRODUCTS)
-                        .map(product ->
-                                new ProductCardViewModel(
-                                        product,
-                                        activeDealsByProductId.get(
-                                                product.id()
-                                        )
-                                )
-                        )
-                        .toList();
+                List<ProductCardViewModel> homeFeaturedProducts = featuredProducts.stream()
+                                .limit(MAXIMUM_COLLECTION_PRODUCTS)
+                                .map(product -> new ProductCardViewModel(
+                                                product,
+                                                activeDealsByProductId.get(
+                                                                product.id())))
+                                .toList();
 
-        model.addAttribute(
-                "categories",
-                categories
-        );
+                model.addAttribute(
+                                "categories",
+                                categories);
 
-        model.addAttribute(
-                "brands",
-                HomeBrandCatalog.getBrands()
-        );
+                model.addAttribute(
+                                "brands",
+                                HomeBrandCatalog.getBrands());
 
-        model.addAttribute(
-                "heroSlides",
-                heroSlideApplicationService
-                        .listActiveSlides()
-        );
+                model.addAttribute(
+                                "heroSlides",
+                                heroSlideApplicationService
+                                                .listActiveSlides());
 
-        model.addAttribute(
-                "homeDeals",
-                homeDeals
-        );
+                model.addAttribute(
+                                "homeDeals",
+                                homeDeals);
 
-        model.addAttribute(
-                "homeNewArrivals",
-                homeNewArrivals
-        );
+                model.addAttribute(
+                                "homeNewArrivals",
+                                homeNewArrivals);
 
-        model.addAttribute(
-                "homeBestSellers",
-                homeBestSellers
-        );
+                model.addAttribute(
+                                "homeBestSellers",
+                                homeBestSellers);
 
-        model.addAttribute(
-                "homeFeaturedProducts",
-                homeFeaturedProducts
-        );
+                model.addAttribute(
+                                "homeFeaturedProducts",
+                                homeFeaturedProducts);
 
-        return "public/home";
-    }
+                return "public/home";
+        }
 }

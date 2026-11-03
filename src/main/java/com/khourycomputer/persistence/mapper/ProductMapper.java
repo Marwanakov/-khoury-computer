@@ -35,7 +35,8 @@ public class ProductMapper {
                 productEntity.bestSeller(),
                 productEntity.bestSellerMarkedAt(),
                 productEntity.featured(),
-                productEntity.featuredMarkedAt()
+                productEntity.featuredMarkedAt(),
+                productEntity.active()
         );
     }
 
@@ -61,7 +62,8 @@ public class ProductMapper {
                 product.isBestSeller(),
                 product.getBestSellerMarkedAt(),
                 product.isFeatured(),
-                product.getFeaturedMarkedAt()
+                product.getFeaturedMarkedAt(),
+                product.isActive()
         );
     }
 

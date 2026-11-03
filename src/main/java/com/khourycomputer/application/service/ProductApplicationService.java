@@ -99,7 +99,8 @@ public class ProductApplicationService {
                                 request.featured(),
                                 request.featured()
                                                 ? currentTime
-                                                : null);
+                                                : null,
+                                true);
 
                 Product savedProduct = productRepository.save(product);
 
@@ -207,7 +208,8 @@ public class ProductApplicationService {
                                 request.bestSeller(),
                                 bestSellerMarkedAt,
                                 request.featured(),
-                                featuredMarkedAt);
+                                featuredMarkedAt,
+                                existingProduct.isActive());
 
                 Product savedProduct = productRepository.save(updatedProduct);
 
@@ -280,20 +282,53 @@ public class ProductApplicationService {
                         ProductAvailabilityStatus availabilityStatus,
                         BigDecimal minPrice,
                         BigDecimal maxPrice) {
+                return filterProducts(
+                                keyword,
+                                categoryId,
+                                brand,
+                                availabilityStatus,
+                                minPrice,
+                                maxPrice,
+                                null);
+        }
+
+        @Transactional(readOnly = true)
+        public List<ProductResponse> filterProducts(
+                        String keyword,
+                        Long categoryId,
+                        String brand,
+                        ProductAvailabilityStatus availabilityStatus,
+                        BigDecimal minPrice,
+                        BigDecimal maxPrice,
+                        Boolean active) {
                 validatePriceFilter(minPrice, maxPrice);
 
                 String normalizedKeyword = normalizeFilterText(keyword);
+
                 String normalizedBrand = normalizeFilterText(brand);
 
                 return productRepository.findAll()
                                 .stream()
-                                .filter(product -> matchesKeyword(product, normalizedKeyword))
-                                .filter(product -> categoryId == null || product.getCategoryId().equals(categoryId))
-                                .filter(product -> matchesBrand(product, normalizedBrand))
+                                .filter(product -> matchesKeyword(
+                                                product,
+                                                normalizedKeyword))
+                                .filter(product -> categoryId == null
+                                                || product.getCategoryId()
+                                                                .equals(categoryId))
+                                .filter(product -> matchesBrand(
+                                                product,
+                                                normalizedBrand))
                                 .filter(product -> availabilityStatus == null
-                                                || product.getAvailabilityStatus() == availabilityStatus)
-                                .filter(product -> minPrice == null || product.getPrice().compareTo(minPrice) >= 0)
-                                .filter(product -> maxPrice == null || product.getPrice().compareTo(maxPrice) <= 0)
+                                                || product
+                                                                .getAvailabilityStatus() == availabilityStatus)
+                                .filter(product -> minPrice == null
+                                                || product.getPrice()
+                                                                .compareTo(minPrice) >= 0)
+                                .filter(product -> maxPrice == null
+                                                || product.getPrice()
+                                                                .compareTo(maxPrice) <= 0)
+                                .filter(product -> active == null
+                                                || product.isActive() == active)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -304,6 +339,7 @@ public class ProductApplicationService {
 
                 return productRepository.findByCategoryId(categoryId)
                                 .stream()
+                                .filter(Product::isActive)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -314,6 +350,7 @@ public class ProductApplicationService {
 
                 return productRepository.findByNameContaining(cleanedKeyword)
                                 .stream()
+                                .filter(Product::isActive)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -324,6 +361,7 @@ public class ProductApplicationService {
 
                 return productRepository.findByTag(cleanedTag)
                                 .stream()
+                                .filter(Product::isActive)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -334,6 +372,7 @@ public class ProductApplicationService {
 
                 return productRepository.findByBrand(cleanedBrand)
                                 .stream()
+                                .filter(Product::isActive)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -346,6 +385,7 @@ public class ProductApplicationService {
 
                 return productRepository.findByAvailabilityStatus(availabilityStatus)
                                 .stream()
+                                .filter(Product::isActive)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -356,6 +396,7 @@ public class ProductApplicationService {
 
                 return productRepository.findByPriceBetween(minPrice, maxPrice)
                                 .stream()
+                                .filter(Product::isActive)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -450,7 +491,8 @@ public class ProductApplicationService {
                                 product.isBestSeller(),
                                 product.getBestSellerMarkedAt(),
                                 product.isFeatured(),
-                                product.getFeaturedMarkedAt());
+                                product.getFeaturedMarkedAt(),
+                                product.isActive());
         }
 
         private boolean matchesKeyword(Product product, String keyword) {
@@ -635,6 +677,7 @@ public class ProductApplicationService {
                 List<Product> filterCandidates = productRepository
                                 .findAll()
                                 .stream()
+                                .filter(Product::isActive)
                                 .filter(product -> categoryId == null
                                                 || product.getCategoryId()
                                                                 .equals(categoryId))
@@ -722,6 +765,7 @@ public class ProductApplicationService {
         public List<ProductResponse> listNewArrivals() {
                 return productRepository.findAll()
                                 .stream()
+                                .filter(Product::isActive)
                                 .filter(Product::isNewArrival)
                                 .sorted(
                                                 Comparator.comparing(
@@ -734,6 +778,7 @@ public class ProductApplicationService {
         public List<ProductResponse> listBestSellers() {
                 return productRepository.findAll()
                                 .stream()
+                                .filter(Product::isActive)
                                 .filter(Product::isBestSeller)
                                 .sorted(
                                                 Comparator.comparing(
@@ -746,6 +791,7 @@ public class ProductApplicationService {
         public List<ProductResponse> listFeaturedProducts() {
                 return productRepository.findAll()
                                 .stream()
+                                .filter(Product::isActive)
                                 .filter(Product::isFeatured)
                                 .sorted(
                                                 Comparator.comparing(
@@ -845,5 +891,49 @@ public class ProductApplicationService {
                 }
 
                 return primaryImageIndex;
+        }
+
+        @Transactional
+        public ProductResponse hideProduct(Long productId) {
+                Product product = productRepository
+                                .findById(productId)
+                                .orElseThrow(() -> new ProductNotFoundException(productId));
+
+                product.hideFromStore();
+
+                return toResponse(
+                                productRepository.save(product));
+        }
+
+        @Transactional
+        public ProductResponse showProduct(Long productId) {
+                Product product = productRepository
+                                .findById(productId)
+                                .orElseThrow(() -> new ProductNotFoundException(productId));
+
+                product.showInStore();
+
+                return toResponse(
+                                productRepository.save(product));
+        }
+
+        @Transactional(readOnly = true)
+        public ProductResponse getVisibleProductById(
+                        Long productId) {
+                Product product = productRepository
+                                .findById(productId)
+                                .filter(Product::isActive)
+                                .orElseThrow(() -> new ProductNotFoundException(productId));
+
+                return toResponse(product);
+        }
+
+        @Transactional(readOnly = true)
+        public List<ProductResponse> listVisibleProducts() {
+                return productRepository.findAll()
+                                .stream()
+                                .filter(Product::isActive)
+                                .map(this::toResponse)
+                                .toList();
         }
 }

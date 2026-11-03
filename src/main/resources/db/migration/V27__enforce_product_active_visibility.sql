@@ -1,0 +1,9 @@
+UPDATE products
+SET active = TRUE
+WHERE active IS NULL;
+
+ALTER TABLE products
+    ALTER COLUMN active SET DEFAULT TRUE;
+
+ALTER TABLE products
+    ALTER COLUMN active SET NOT NULL;

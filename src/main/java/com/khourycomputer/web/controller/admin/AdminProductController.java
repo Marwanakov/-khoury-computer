@@ -68,6 +68,7 @@ public class AdminProductController {
                         @RequestParam(required = false) BigDecimal minPrice,
                         @RequestParam(required = false) BigDecimal maxPrice,
                         @RequestParam(required = false) String collection,
+                        @RequestParam(required = false) Boolean active,
                         Model model) {
                 List<ProductResponse> products = productApplicationService.filterProducts(
                                 keyword,
@@ -75,7 +76,8 @@ public class AdminProductController {
                                 null,
                                 status,
                                 minPrice,
-                                maxPrice);
+                                maxPrice,
+                                active);
 
                 List<ProductResponse> allProducts = productApplicationService.listProducts();
 
@@ -154,6 +156,14 @@ public class AdminProductController {
                                 .filter(ProductResponse::featured)
                                 .count();
 
+                long visibleCount = allProducts.stream()
+                                .filter(ProductResponse::active)
+                                .count();
+
+                long hiddenCount = allProducts.stream()
+                                .filter(product -> !product.active())
+                                .count();
+
                 model.addAttribute("products", products);
                 model.addAttribute("categories", categories);
                 model.addAttribute("categoriesById", categoriesById);
@@ -185,6 +195,18 @@ public class AdminProductController {
                                 "activeDealProductIds",
                                 activeDealProductIds);
 
+                model.addAttribute(
+                                "visibleCount",
+                                visibleCount);
+
+                model.addAttribute(
+                                "hiddenCount",
+                                hiddenCount);
+
+                model.addAttribute(
+                                "selectedActive",
+                                active);
+
                 return "admin/products";
         }
 
@@ -196,6 +218,7 @@ public class AdminProductController {
                         @RequestParam(name = "returnMinPrice", required = false) BigDecimal minPrice,
                         @RequestParam(name = "returnMaxPrice", required = false) BigDecimal maxPrice,
                         @RequestParam(name = "returnCollection", required = false) String collection,
+                        @RequestParam(name = "returnActive", required = false) Boolean active,
                         Model model) {
                 if (!model.containsAttribute("productForm")) {
                         model.addAttribute(
@@ -210,7 +233,8 @@ public class AdminProductController {
                                 status,
                                 minPrice,
                                 maxPrice,
-                                collection);
+                                collection,
+                                active);
 
                 return "admin/product-form";
         }
@@ -225,6 +249,7 @@ public class AdminProductController {
                         @RequestParam(name = "returnMinPrice", required = false) BigDecimal minPrice,
                         @RequestParam(name = "returnMaxPrice", required = false) BigDecimal maxPrice,
                         @RequestParam(name = "returnCollection", required = false) String collection,
+                        @RequestParam(name = "returnActive", required = false) Boolean active,
                         Model model,
                         RedirectAttributes redirectAttributes) {
                 if (bindingResult.hasErrors()) {
@@ -235,7 +260,8 @@ public class AdminProductController {
                                         status,
                                         minPrice,
                                         maxPrice,
-                                        collection);
+                                        collection,
+                                        active);
 
                         return "admin/product-form";
                 }
@@ -262,7 +288,8 @@ public class AdminProductController {
                                                         status,
                                                         minPrice,
                                                         maxPrice,
-                                                        collection);
+                                                        collection,
+                                                        active);
 
                 } catch (InvalidImageException exception) {
                         bindingResult.rejectValue(
@@ -277,7 +304,8 @@ public class AdminProductController {
                                         status,
                                         minPrice,
                                         maxPrice,
-                                        collection);
+                                        collection,
+                                        active);
 
                         return "admin/product-form";
 
@@ -293,7 +321,8 @@ public class AdminProductController {
                                         status,
                                         minPrice,
                                         maxPrice,
-                                        collection);
+                                        collection,
+                                        active);
 
                         return "admin/product-form";
                 }
@@ -321,6 +350,8 @@ public class AdminProductController {
                         @RequestParam(name = "returnMaxPrice", required = false) BigDecimal maxPrice,
 
                         @RequestParam(name = "returnCollection", required = false) String collection,
+
+                        @RequestParam(name = "returnActive", required = false) Boolean active,
                         Model model) {
                 ProductResponse product = productApplicationService
                                 .getProductById(productId);
@@ -339,7 +370,8 @@ public class AdminProductController {
                                 status,
                                 minPrice,
                                 maxPrice,
-                                collection);
+                                collection,
+                                active);
 
                 return "admin/product-form";
         }
@@ -360,6 +392,8 @@ public class AdminProductController {
                         @RequestParam(name = "returnMaxPrice", required = false) BigDecimal maxPrice,
 
                         @RequestParam(name = "returnCollection", required = false) String collection,
+
+                        @RequestParam(name = "returnActive", required = false) Boolean active,
                         Model model,
                         RedirectAttributes redirectAttributes) {
                 ProductResponse existingProduct = productApplicationService
@@ -374,7 +408,8 @@ public class AdminProductController {
                                         status,
                                         minPrice,
                                         maxPrice,
-                                        collection);
+                                        collection,
+                                        active);
 
                         return "admin/product-form";
                 }
@@ -402,7 +437,8 @@ public class AdminProductController {
                                                         status,
                                                         minPrice,
                                                         maxPrice,
-                                                        collection);
+                                                        collection,
+                                                        active);
 
                 } catch (InvalidImageException exception) {
                         bindingResult.rejectValue(
@@ -418,7 +454,8 @@ public class AdminProductController {
                                         status,
                                         minPrice,
                                         maxPrice,
-                                        collection);
+                                        collection,
+                                        active);
 
                         return "admin/product-form";
 
@@ -435,7 +472,8 @@ public class AdminProductController {
                                         status,
                                         minPrice,
                                         maxPrice,
-                                        collection);
+                                        collection,
+                                        active);
 
                         return "admin/product-form";
                 }
@@ -468,7 +506,8 @@ public class AdminProductController {
                         ProductAvailabilityStatus status,
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
-                        String collection) {
+                        String collection,
+                        Boolean active) {
                 addFormOptions(model);
 
                 model.addAttribute(
@@ -492,7 +531,8 @@ public class AdminProductController {
                                                 status,
                                                 minPrice,
                                                 maxPrice,
-                                                collection));
+                                                collection,
+                                                active));
 
                 model.addAttribute(
                                 "returnToProductsUrl",
@@ -502,7 +542,8 @@ public class AdminProductController {
                                                 status,
                                                 minPrice,
                                                 maxPrice,
-                                                collection));
+                                                collection,
+                                                active));
 
                 model.addAttribute(
                                 "currentImageUrl",
@@ -521,6 +562,68 @@ public class AdminProductController {
                                 8);
         }
 
+        @PostMapping("/admin/products/{productId}/hide")
+        public String hideProduct(
+                        @PathVariable Long productId,
+                        @RequestParam(required = false) String keyword,
+                        @RequestParam(required = false) Long categoryId,
+                        @RequestParam(required = false) ProductAvailabilityStatus status,
+                        @RequestParam(required = false) BigDecimal minPrice,
+                        @RequestParam(required = false) BigDecimal maxPrice,
+                        @RequestParam(required = false) String collection,
+                        @RequestParam(required = false) Boolean active,
+                        RedirectAttributes redirectAttributes) {
+                ProductResponse product = productApplicationService.hideProduct(
+                                productId);
+
+                redirectAttributes.addFlashAttribute(
+                                "successMessage",
+                                "Product \""
+                                                + product.name()
+                                                + "\" is now hidden from customers.");
+
+                return "redirect:"
+                                + buildProductListUrl(
+                                                keyword,
+                                                categoryId,
+                                                status,
+                                                minPrice,
+                                                maxPrice,
+                                                collection,
+                                                active);
+        }
+
+        @PostMapping("/admin/products/{productId}/show")
+        public String showProduct(
+                        @PathVariable Long productId,
+                        @RequestParam(required = false) String keyword,
+                        @RequestParam(required = false) Long categoryId,
+                        @RequestParam(required = false) ProductAvailabilityStatus status,
+                        @RequestParam(required = false) BigDecimal minPrice,
+                        @RequestParam(required = false) BigDecimal maxPrice,
+                        @RequestParam(required = false) String collection,
+                        @RequestParam(required = false) Boolean active,
+                        RedirectAttributes redirectAttributes) {
+                ProductResponse product = productApplicationService.showProduct(
+                                productId);
+
+                redirectAttributes.addFlashAttribute(
+                                "successMessage",
+                                "Product \""
+                                                + product.name()
+                                                + "\" is visible to customers again.");
+
+                return "redirect:"
+                                + buildProductListUrl(
+                                                keyword,
+                                                categoryId,
+                                                status,
+                                                minPrice,
+                                                maxPrice,
+                                                collection,
+                                                active);
+        }
+
         private void prepareEditForm(
                         Model model,
                         ProductResponse product,
@@ -529,7 +632,8 @@ public class AdminProductController {
                         ProductAvailabilityStatus status,
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
-                        String collection) {
+                        String collection,
+                        Boolean active) {
                 addFormOptions(model);
 
                 String returnToProductsUrl = buildProductListUrl(
@@ -538,7 +642,8 @@ public class AdminProductController {
                                 status,
                                 minPrice,
                                 maxPrice,
-                                collection);
+                                collection,
+                                active);
 
                 model.addAttribute(
                                 "formTitle",
@@ -562,7 +667,8 @@ public class AdminProductController {
                                                 status,
                                                 minPrice,
                                                 maxPrice,
-                                                collection));
+                                                collection,
+                                                active));
 
                 model.addAttribute(
                                 "returnToProductsUrl",
@@ -596,6 +702,7 @@ public class AdminProductController {
                 model.addAttribute(
                                 "returnCollection",
                                 normalizeAdminCollection(collection));
+                model.addAttribute("returnActive", active);
 
         }
 
@@ -713,7 +820,8 @@ public class AdminProductController {
                         ProductAvailabilityStatus status,
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
-                        String collection) {
+                        String collection,
+                        Boolean active) {
                 UriComponentsBuilder builder = UriComponentsBuilder.fromPath(
                                 "/admin/products");
 
@@ -725,6 +833,12 @@ public class AdminProductController {
                                 minPrice,
                                 maxPrice,
                                 collection);
+
+                if (active != null) {
+                        builder.queryParam(
+                                        "active",
+                                        active);
+                }
 
                 return builder
                                 .build()
@@ -739,7 +853,8 @@ public class AdminProductController {
                         ProductAvailabilityStatus status,
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
-                        String collection) {
+                        String collection,
+                        Boolean active) {
                 UriComponentsBuilder builder = UriComponentsBuilder.fromPath(
                                 "/admin/products/{productId}");
 
@@ -750,7 +865,8 @@ public class AdminProductController {
                                 status,
                                 minPrice,
                                 maxPrice,
-                                collection);
+                                collection,
+                                active);
 
                 return builder
                                 .buildAndExpand(productId)
@@ -764,7 +880,8 @@ public class AdminProductController {
                         ProductAvailabilityStatus status,
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
-                        String collection) {
+                        String collection,
+                        Boolean active) {
                 UriComponentsBuilder builder = UriComponentsBuilder.fromPath(
                                 "/admin/products");
 
@@ -775,7 +892,8 @@ public class AdminProductController {
                                 status,
                                 minPrice,
                                 maxPrice,
-                                collection);
+                                collection,
+                                active);
 
                 return builder
                                 .build()
@@ -837,7 +955,8 @@ public class AdminProductController {
                         ProductAvailabilityStatus status,
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
-                        String collection) {
+                        String collection,
+                        Boolean active) {
                 if (keyword != null && !keyword.isBlank()) {
                         builder.queryParam(
                                         "returnKeyword",
@@ -874,6 +993,12 @@ public class AdminProductController {
                         builder.queryParam(
                                         "returnCollection",
                                         normalizedCollection);
+                }
+
+                if (active != null) {
+                        builder.queryParam(
+                                        "returnActive",
+                                        active);
                 }
         }
 

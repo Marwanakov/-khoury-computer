@@ -29,6 +29,7 @@ public class Product {
     private LocalDateTime bestSellerMarkedAt;
     private boolean featured;
     private LocalDateTime featuredMarkedAt;
+    private boolean active;
 
     public Product(
             Long id,
@@ -47,7 +48,8 @@ public class Product {
             boolean bestSeller,
             LocalDateTime bestSellerMarkedAt,
             boolean featured,
-            LocalDateTime featuredMarkedAt) {
+            LocalDateTime featuredMarkedAt,
+            boolean active) {
         setId(id);
         setName(name);
         setDescription(description);
@@ -68,6 +70,7 @@ public class Product {
         setFeaturedState(
                 featured,
                 featuredMarkedAt);
+        setActive(active);
     }
 
     public Long getId() {
@@ -136,6 +139,22 @@ public class Product {
 
     public LocalDateTime getFeaturedMarkedAt() {
         return featuredMarkedAt;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void hideFromStore() {
+        setActive(false);
+    }
+
+    public void showInStore() {
+        setActive(true);
+    }
+
+    private void setActive(boolean active) {
+        this.active = active;
     }
 
     public void changePrice(BigDecimal price) {

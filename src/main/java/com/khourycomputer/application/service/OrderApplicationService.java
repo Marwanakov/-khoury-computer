@@ -322,6 +322,7 @@ public class OrderApplicationService {
                                         cartItem.getProductId())
                                         .orElseThrow(() -> new ProductNotFoundException(
                                                         cartItem.getProductId()));
+                        validateProductVisible(product);
 
                         validateCurrentStock(
                                         product,
@@ -360,6 +361,17 @@ public class OrderApplicationService {
                                 product.getName(),
                                 cartUnitPrice,
                                 currentUnitPrice);
+        }
+
+        private void validateProductVisible(Product product) {
+                if (product.isActive()) {
+                        return;
+                }
+
+                throw new IllegalArgumentException(
+                                product.getName()
+                                                + " is no longer available. "
+                                                + "Remove it from your cart to continue.");
         }
 
         private void validateCurrentStock(
