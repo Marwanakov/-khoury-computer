@@ -172,6 +172,11 @@
 }
 
 @media (max-width: 767.98px) {
+  .product-details-gallery-viewport,
+  .product-details-gallery-slide {
+    height: 320px;
+  }
+
   .product-details-gallery-arrow {
     width: 44px;
     height: 44px;
@@ -192,6 +197,11 @@
 }
 
 @media (max-width: 575.98px) {
+  .product-details-gallery-viewport,
+  .product-details-gallery-slide {
+    height: 290px;
+  }
+
   .product-details-gallery-arrow {
     width: 42px;
     height: 42px;
