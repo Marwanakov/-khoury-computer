@@ -29,10 +29,7 @@
               </p>
             </div>
 
-            <a
-              class="btn btn-khoury"
-              th:href="@{/admin/hero-slides/new}"
-            >
+            <a class="btn btn-khoury" th:href="@{/admin/hero-slides/new}">
               Add Hero Slide
             </a>
           </div>
@@ -74,35 +71,23 @@
             </div>
           </div>
 
-          <div
-            th:if="${#lists.isEmpty(slides)}"
-            class="admin-hero-empty"
-          >
+          <div th:if="${#lists.isEmpty(slides)}" class="admin-hero-empty">
             <div class="admin-hero-empty-icon">+</div>
 
             <h2>No managed hero slides yet</h2>
 
             <p>
-              The homepage will continue using its built-in fallback image
-              until you create and activate a slide.
+              The homepage will continue using its built-in fallback image until
+              you create and activate a slide.
             </p>
 
-            <a
-              class="btn btn-khoury"
-              th:href="@{/admin/hero-slides/new}"
-            >
+            <a class="btn btn-khoury" th:href="@{/admin/hero-slides/new}">
               Create First Slide
             </a>
           </div>
 
-          <div
-            th:if="${!#lists.isEmpty(slides)}"
-            class="admin-hero-slide-list"
-          >
-            <article
-              class="admin-hero-slide-card"
-              th:each="slide : ${slides}"
-            >
+          <div th:if="${!#lists.isEmpty(slides)}" class="admin-hero-slide-list">
+            <article class="admin-hero-slide-card" th:each="slide : ${slides}">
               <div class="admin-hero-slide-images">
                 <div>
                   <span>Desktop</span>
@@ -138,9 +123,7 @@
                       Active
                     </span>
 
-                    <h2>
-                      Slide #<span th:text="${slide.id()}">1</span>
-                    </h2>
+                    <h2>Slide #<span th:text="${slide.id()}">1</span></h2>
                   </div>
 
                   <span class="admin-hero-order">
@@ -149,27 +132,22 @@
                   </span>
                 </div>
 
-                <p
-                  class="admin-hero-alt-text"
-                  th:text="${slide.altText()}"
-                >
+                <p class="admin-hero-alt-text" th:text="${slide.altText()}">
                   Hero image description
                 </p>
 
                 <div class="admin-hero-destination">
                   <span>Click destination</span>
 
-                  <strong
-                    th:if="${slide.linkType().name() == 'NONE'}"
-                  >
+                  <strong th:if="${slide.linkType().name() == 'NONE'}">
                     No link
                   </strong>
 
                   <strong
                     th:if="${slide.linkType().name() == 'PRODUCT'}"
-                    th:text="${#strings.isEmpty(slide.linkedProductName())}
-                      ? 'Linked product unavailable'
-                      : slide.linkedProductName()"
+                    th:text="${#strings.isEmpty(slide.linkedProductName())
+  ? 'Linked product unavailable'
+  : slide.linkedProductName()}"
                   >
                     Product
                   </strong>
@@ -202,14 +180,13 @@
                       id=${slide.id()}
                     )}"
                     method="post"
-                    onsubmit="return confirm(
-                      'Delete this hero slide and both of its images?'
-                    );"
+                    onsubmit="
+                      return confirm(
+                        'Delete this hero slide and both of its images?',
+                      );
+                    "
                   >
-                    <button
-                      type="submit"
-                      class="btn btn-outline-danger"
-                    >
+                    <button type="submit" class="btn btn-outline-danger">
                       Delete
                     </button>
                   </form>
