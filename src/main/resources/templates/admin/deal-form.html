@@ -68,6 +68,27 @@
 
               <!-- Create mode -->
               <div th:unless="${editing}">
+                <div class="admin-deal-product-search">
+                  <label for="productSearch" class="form-label">
+                    Search for a product
+                  </label>
+
+                  <input
+                    id="productSearch"
+                    type="search"
+                    class="form-control"
+                    placeholder="Search by product name or price..."
+                    autocomplete="off"
+                    aria-describedby="productSearchStatus"
+                  />
+
+                  <div
+                    id="productSearchStatus"
+                    class="admin-deal-product-search-status"
+                    aria-live="polite"
+                  ></div>
+                </div>
+
                 <label for="productId" class="form-label"> Product </label>
 
                 <select
@@ -295,6 +316,18 @@
       document.addEventListener("DOMContentLoaded", function () {
         const productSelect = document.getElementById("productId");
 
+        const productSearchInput = document.getElementById("productSearch");
+
+        const productSearchStatus = document.getElementById(
+          "productSearchStatus",
+        );
+
+        const originalProductOptions = productSelect
+          ? Array.from(productSelect.options).map((option) =>
+              option.cloneNode(true),
+            )
+          : [];
+
         const dealPriceInput = document.getElementById("dealPrice");
 
         const regularPricePreview = document.getElementById(
@@ -329,6 +362,50 @@
             productSelect.options[productSelect.selectedIndex];
 
           return Number(selectedOption?.dataset.price || 0);
+        }
+
+        function filterProducts() {
+          if (!productSelect || !productSearchInput) {
+            return;
+          }
+
+          const query = productSearchInput.value.trim().toLocaleLowerCase();
+
+          const selectedProductId = productSelect.value;
+
+          const matchingOptions = originalProductOptions
+            .slice(1)
+            .filter((option) =>
+              option.textContent.toLocaleLowerCase().includes(query),
+            );
+
+          const placeholderOption = originalProductOptions[0].cloneNode(true);
+
+          productSelect.replaceChildren(
+            placeholderOption,
+            ...matchingOptions.map((option) => option.cloneNode(true)),
+          );
+
+          const selectedProductStillVisible = matchingOptions.some(
+            (option) => option.value === selectedProductId,
+          );
+
+          productSelect.value = selectedProductStillVisible
+            ? selectedProductId
+            : "";
+
+          if (!query) {
+            productSearchStatus.textContent = "";
+          } else if (matchingOptions.length === 0) {
+            productSearchStatus.textContent = "No products match your search.";
+          } else if (matchingOptions.length === 1) {
+            productSearchStatus.textContent = "1 product found.";
+          } else {
+            productSearchStatus.textContent =
+              matchingOptions.length + " products found.";
+          }
+
+          updatePricePreview();
         }
 
         function updatePricePreview() {
@@ -382,6 +459,10 @@
             "% off.";
 
           savingsPreview.classList.add("is-valid");
+        }
+
+        if (productSearchInput) {
+          productSearchInput.addEventListener("input", filterProducts);
         }
 
         if (productSelect) {
