@@ -860,9 +860,11 @@ public class ProductApplicationService {
                                                         Comparator.reverseOrder()));
                 }
 
-                return comparator.thenComparing(
-                                Product::getName,
-                                String.CASE_INSENSITIVE_ORDER);
+                return comparator
+                                .thenComparing(
+                                                Product::getName,
+                                                String.CASE_INSENSITIVE_ORDER)
+                                .thenComparing(Product::getId);
         }
 
         private List<ImageUpload> normalizeSelectedImages(

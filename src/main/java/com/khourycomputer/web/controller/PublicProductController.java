@@ -31,6 +31,8 @@ import java.util.stream.Collectors;
 @Controller
 public class PublicProductController {
 
+        private static final int PRODUCT_BATCH_SIZE = 30;
+
         private final ProductApplicationService productApplicationService;
         private final CategoryApplicationService categoryApplicationService;
         private final ProductDealApplicationService productDealApplicationService;
@@ -79,39 +81,30 @@ public class PublicProductController {
                         @RequestParam(defaultValue = "false") boolean bestSellersOnly,
 
                         Model model) {
-                List<ProductResponse> filteredProducts = productApplicationService
-                                .filterStorefrontProducts(
-                                                keyword,
-                                                categoryId,
-                                                brand,
-                                                status,
-                                                minPrice,
-                                                maxPrice,
-                                                newArrivalsOnly,
-                                                bestSellersOnly);
 
-                Map<Long, ProductDealResponse> activeDealsByProductId = productDealApplicationService
-                                .listActiveDeals()
-                                .stream()
-                                .collect(
-                                                Collectors.toMap(
-                                                                ProductDealResponse::productId,
-                                                                Function.identity(),
-                                                                (firstDeal, secondDeal) -> firstDeal));
-
-                List<ProductCardViewModel> productCards = filteredProducts.stream()
-                                .filter(product -> !dealsOnly
-                                                || activeDealsByProductId
-                                                                .containsKey(product.id()))
-                                .map(product -> new ProductCardViewModel(
-                                                product,
-                                                activeDealsByProductId.get(
-                                                                product.id())))
-                                .toList();
+                ProductCardBatch productBatch = createProductCardBatch(
+                                keyword,
+                                categoryId,
+                                brand,
+                                status,
+                                minPrice,
+                                maxPrice,
+                                dealsOnly,
+                                newArrivalsOnly,
+                                bestSellersOnly,
+                                0);
 
                 model.addAttribute(
                                 "productCards",
-                                productCards);
+                                productBatch.productCards());
+
+                model.addAttribute(
+                                "nextProductOffset",
+                                productBatch.nextOffset());
+
+                model.addAttribute(
+                                "hasMoreProducts",
+                                productBatch.hasMore());
 
                 model.addAttribute(
                                 "categories",
@@ -160,6 +153,57 @@ public class PublicProductController {
                 return "public/products";
         }
 
+        @GetMapping("/products/load-more")
+        public String loadMoreProducts(
+                        @RequestParam(required = false) String keyword,
+                        @RequestParam(required = false) Long categoryId,
+                        @RequestParam(required = false) String brand,
+                        @RequestParam(required = false) ProductAvailabilityStatus status,
+                        @RequestParam(required = false) BigDecimal minPrice,
+                        @RequestParam(required = false) BigDecimal maxPrice,
+                        @RequestParam(defaultValue = "false") boolean dealsOnly,
+                        @RequestParam(defaultValue = "false") boolean newArrivalsOnly,
+                        @RequestParam(defaultValue = "false") boolean bestSellersOnly,
+                        @RequestParam(defaultValue = "30") int offset,
+                        Model model) {
+
+                ProductCardBatch productBatch = createProductCardBatch(
+                                keyword,
+                                categoryId,
+                                brand,
+                                status,
+                                minPrice,
+                                maxPrice,
+                                dealsOnly,
+                                newArrivalsOnly,
+                                bestSellersOnly,
+                                offset);
+
+                model.addAttribute(
+                                "productCards",
+                                productBatch.productCards());
+
+                model.addAttribute(
+                                "nextProductOffset",
+                                productBatch.nextOffset());
+
+                model.addAttribute(
+                                "hasMoreProducts",
+                                productBatch.hasMore());
+
+                model.addAttribute("keyword", keyword);
+                model.addAttribute("selectedCategoryId", categoryId);
+                model.addAttribute("brand", brand);
+                model.addAttribute("selectedStatus", status);
+                model.addAttribute("minPrice", minPrice);
+                model.addAttribute("maxPrice", maxPrice);
+                model.addAttribute("dealsOnly", dealsOnly);
+                model.addAttribute("newArrivalsOnly", newArrivalsOnly);
+                model.addAttribute("bestSellersOnly", bestSellersOnly);
+
+                return "fragments/product-cards :: productBatch";
+        }
+
         @GetMapping("/products/{productId}")
         public String showProductDetailsPage(
                         @PathVariable Long productId,
@@ -206,6 +250,76 @@ public class PublicProductController {
                                 productImages);
 
                 return "public/product-details";
+        }
+
+        private ProductCardBatch createProductCardBatch(
+                        String keyword,
+                        Long categoryId,
+                        String brand,
+                        ProductAvailabilityStatus status,
+                        BigDecimal minPrice,
+                        BigDecimal maxPrice,
+                        boolean dealsOnly,
+                        boolean newArrivalsOnly,
+                        boolean bestSellersOnly,
+                        int requestedOffset) {
+
+                List<ProductResponse> filteredProducts = productApplicationService
+                                .filterStorefrontProducts(
+                                                keyword,
+                                                categoryId,
+                                                brand,
+                                                status,
+                                                minPrice,
+                                                maxPrice,
+                                                newArrivalsOnly,
+                                                bestSellersOnly);
+
+                Map<Long, ProductDealResponse> activeDealsByProductId = productDealApplicationService
+                                .listActiveDeals()
+                                .stream()
+                                .collect(
+                                                Collectors.toMap(
+                                                                ProductDealResponse::productId,
+                                                                Function.identity(),
+                                                                (firstDeal, secondDeal) -> firstDeal));
+
+                List<ProductResponse> eligibleProducts = filteredProducts.stream()
+                                .filter(product -> !dealsOnly
+                                                || activeDealsByProductId
+                                                                .containsKey(
+                                                                                product.id()))
+                                .toList();
+
+                int safeOffset = Math.max(0, requestedOffset);
+
+                int fromIndex = Math.min(
+                                safeOffset,
+                                eligibleProducts.size());
+
+                int toIndex = Math.min(
+                                fromIndex + PRODUCT_BATCH_SIZE,
+                                eligibleProducts.size());
+
+                List<ProductCardViewModel> productCards = eligibleProducts
+                                .subList(fromIndex, toIndex)
+                                .stream()
+                                .map(product -> new ProductCardViewModel(
+                                                product,
+                                                activeDealsByProductId.get(
+                                                                product.id())))
+                                .toList();
+
+                return new ProductCardBatch(
+                                productCards,
+                                toIndex,
+                                toIndex < eligibleProducts.size());
+        }
+
+        private record ProductCardBatch(
+                        List<ProductCardViewModel> productCards,
+                        int nextOffset,
+                        boolean hasMore) {
         }
 
         private boolean isAdmin(

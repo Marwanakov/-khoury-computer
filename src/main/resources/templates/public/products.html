@@ -326,194 +326,34 @@
             </div>
 
             <!-- Product cards -->
-            <div th:if="${!#lists.isEmpty(productCards)}" class="row g-4">
-              <div class="col-sm-6 col-xl-4" th:each="card : ${productCards}">
-                <a
-                  class="product-card-link"
-                  th:classappend="|${card.hasActiveDeal()
-      ? ' product-card-has-deal'
-      : ''}${card.product().newArrival()
-      ? ' product-card-is-new'
-      : ''}${card.product().bestSeller()
-      ? ' product-card-is-best-seller'
-      : ''}|"
-                  th:href="@{/products/{id}(
-                    id=${card.product().id()},
-                    keyword=${keyword},
-                    categoryId=${selectedCategoryId},
-                    brand=${brand},
-                    status=${selectedStatus},
-                    minPrice=${minPrice},
-                    maxPrice=${maxPrice},
-                    dealsOnly=${dealsOnly},
-                    newArrivalsOnly=${newArrivalsOnly},
-                    bestSellersOnly=${bestSellersOnly}
-                  )}"
-                >
-                  <div class="card product-card h-100">
-                    <!-- Product image -->
-                    <div class="product-image-wrapper">
-                      <img
-                        th:if="${card.product().imageUrl() != null
-                               and !card.product().imageUrl().isBlank()}"
-                        th:src="${card.product().imageUrl()}"
-                        class="product-image"
-                        th:alt="${card.product().name()}"
-                      />
+            <th:block th:if="${!#lists.isEmpty(productCards)}">
+              <div
+                th:replace="~{fragments/product-cards :: productBatch}"
+              ></div>
+            </th:block>
 
-                      <div
-                        th:if="${card.product().imageUrl() == null
-                               or card.product().imageUrl().isBlank()}"
-                        class="product-image-placeholder"
-                      >
-                        <span>No Image</span>
-                      </div>
+            <!-- Load additional products -->
+            <div
+              th:if="${hasMoreProducts}"
+              class="products-load-more-container"
+              data-products-load-more-container
+            >
+              <button
+                type="button"
+                class="btn btn-khoury products-load-more-button"
+                data-products-load-more
+              >
+                Show More
+              </button>
 
-                      <!-- New Arrival badge -->
-                      <span
-                        th:if="${card.product().newArrival()}"
-                        class="product-new-arrival-badge"
-                      >
-                        NEW
-                      </span>
-
-                      <span
-                        th:if="${card.product().bestSeller()}"
-                        class="product-best-seller-badge"
-                        th:classappend="${card.product().newArrival()}
-      ? ' product-best-seller-badge-below'"
-                      >
-                        BEST SELLER
-                      </span>
-
-                      <!-- Discount badge -->
-                      <span
-                        th:if="${card.hasActiveDeal()}"
-                        class="product-deal-badge"
-                      >
-                        <strong
-                          th:text="${card.activeDeal().discountPercentage()}"
-                        >
-                          10 </strong
-                        >% OFF
-                      </span>
-                    </div>
-
-                    <!-- Product information -->
-                    <div class="card-body p-4 d-flex flex-column">
-                      <div
-                        class="d-flex justify-content-between align-items-start gap-3 mb-2"
-                      >
-                        <div>
-                          <p
-                            class="product-brand mb-1"
-                            th:text="${card.product().brand()}"
-                          >
-                            Brand
-                          </p>
-
-                          <h5
-                            class="product-name mb-0"
-                            th:text="${card.product().name()}"
-                          >
-                            Product name
-                          </h5>
-                        </div>
-
-                        <span
-                          class="badge product-status-badge"
-                          th:classappend="${card.product()
-                                              .availabilityStatus()
-                                              .name() == 'AVAILABLE'}
-                                          ? ' status-available'
-                                          : (${card.product()
-                                                   .availabilityStatus()
-                                                   .name() == 'LOW_STOCK'}
-                                              ? ' status-low-stock'
-                                              : ' status-sold-out')"
-                          th:text="${card.product()
-                                        .availabilityStatus()
-                                        .displayName}"
-                        >
-                          Available
-                        </span>
-                      </div>
-
-                      <p
-                        class="product-description flex-grow-1"
-                        th:text="${#strings.abbreviate(
-                            card.product().description(),
-                            115
-                        )}"
-                      >
-                        Product description
-                      </p>
-
-                      <div class="product-footer">
-                        <!-- Regular pricing -->
-                        <span
-                          th:unless="${card.hasActiveDeal()}"
-                          class="product-price"
-                        >
-                          <span class="product-price-currency"> ₪ </span>
-
-                          <span
-                            th:text="${#numbers.formatDecimal(
-                                card.product().price(),
-                                0,
-                                0
-                            )}"
-                          >
-                            0
-                          </span>
-                        </span>
-
-                        <!-- Deal pricing -->
-                        <div
-                          th:if="${card.hasActiveDeal()}"
-                          class="product-deal-pricing"
-                        >
-                          <span class="product-deal-label"> Deal price </span>
-
-                          <div>
-                            <strong class="product-deal-current-price">
-                              <span class="product-price-currency"> ₪ </span>
-
-                              <span
-                                th:text="${#numbers.formatDecimal(
-                                    card.activeDeal().dealPrice(),
-                                    0,
-                                    0
-                                )}"
-                              >
-                                2499
-                              </span>
-                            </strong>
-
-                            <span class="product-deal-regular-price">
-                              <span class="product-price-currency"> ₪ </span>
-
-                              <span
-                                th:text="${#numbers.formatDecimal(
-                                    card.activeDeal().regularPrice(),
-                                    0,
-                                    0
-                                )}"
-                              >
-                                2799
-                              </span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <span class="btn btn-outline-primary rounded-pill px-3">
-                          Details
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </a>
-              </div>
+              <p
+                class="products-load-more-error"
+                data-products-load-more-error
+                role="alert"
+                hidden
+              >
+                More products could not be loaded. Please try again.
+              </p>
             </div>
           </div>
         </div>
@@ -522,5 +362,6 @@
 
     <div th:replace="~{fragments/footer :: footer}"></div>
     <div th:replace="~{fragments/footer :: bootstrapScript}"></div>
+    <script th:src="@{/js/products-load-more.js}" defer></script>
   </body>
 </html>
