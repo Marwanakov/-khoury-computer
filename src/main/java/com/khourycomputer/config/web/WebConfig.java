@@ -2,10 +2,12 @@ package com.khourycomputer.config.web;
 
 import com.khourycomputer.config.storage.ImageStorageProperties;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.nio.file.Path;
+import java.time.Duration;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
@@ -36,6 +38,13 @@ public class WebConfig implements WebMvcConfigurer {
         }
 
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(resourceLocation);
+                .addResourceLocations(resourceLocation)
+                .setCacheControl(
+                        CacheControl
+                                .maxAge(Duration.ofDays(365))
+                                .cachePublic()
+                                .immutable()
+                )
+                .setUseLastModified(true);
     }
 }
