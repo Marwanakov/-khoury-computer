@@ -2,5 +2,5 @@
    Products Page Styles
 ========================= */
 
-@import url("./products/catalog.css");
+@import url("./products/catalog.css?v=2");
 @import url("./products/filters.css");
