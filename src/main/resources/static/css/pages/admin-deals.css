@@ -876,3 +876,62 @@
         width: 100%;
     }
 }
+
+/* =========================
+   Deal Scope and Pricing Mode
+========================= */
+
+.admin-deal-mode-grid,
+.admin-deal-pricing-method {
+  margin-bottom: 1.25rem;
+}
+
+.admin-deal-selection-panel {
+  padding: 1.15rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+}
+
+.admin-deal-selection-panel[hidden],
+#exactPricePanel[hidden],
+#percentagePanel[hidden] {
+  display: none;
+}
+
+.admin-category-deal-note {
+  margin-top: 0.8rem;
+  padding: 0.85rem 1rem;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.55;
+  background-color: #eff6ff;
+  border-left: 4px solid #2563eb;
+  border-radius: 0.7rem;
+}
+
+.admin-percentage-input {
+  position: relative;
+}
+
+.admin-percentage-input .form-control {
+  padding-right: 3.25rem;
+}
+
+.admin-percentage-input > span {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  color: #64748b;
+  font-size: 1rem;
+  font-weight: 900;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 575.98px) {
+  .admin-deal-selection-panel {
+    padding: 1rem;
+  }
+}

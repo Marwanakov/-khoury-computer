@@ -66,6 +66,103 @@ public class ProductDealApplicationService {
         }
 
         @Transactional
+        public ProductDealResponse createPercentageDeal(
+                        Long productId,
+                        BigDecimal discountPercentage,
+                        LocalDateTime startsAt,
+                        LocalDateTime endsAt,
+                        boolean featured) {
+                validateDiscountPercentage(discountPercentage);
+                validateSchedule(startsAt, endsAt);
+
+                Product product = getProduct(productId);
+
+                BigDecimal dealPrice = calculatePercentageDealPrice(
+                                product.getPrice(),
+                                discountPercentage);
+
+                return createDeal(
+                                new CreateProductDealRequest(
+                                                productId,
+                                                dealPrice,
+                                                startsAt,
+                                                endsAt,
+                                                featured));
+        }
+
+        @Transactional
+        public List<ProductDealResponse> createCategoryDeals(
+                        Long categoryId,
+                        BigDecimal discountPercentage,
+                        LocalDateTime startsAt,
+                        LocalDateTime endsAt,
+                        boolean featured) {
+                if (categoryId == null) {
+                        throw new IllegalArgumentException(
+                                        "A product category must be selected.");
+                }
+
+                validateDiscountPercentage(discountPercentage);
+                validateSchedule(startsAt, endsAt);
+
+                List<Product> products = productRepository
+                                .findByCategoryId(categoryId)
+                                .stream()
+                                .filter(Product::isActive)
+                                .toList();
+
+                if (products.isEmpty()) {
+                        throw new IllegalArgumentException(
+                                        "The selected category has no active products.");
+                }
+
+                /*
+                 * Validate every product before saving anything.
+                 * This prevents a category operation from succeeding only partially.
+                 */
+                for (Product product : products) {
+                        BigDecimal dealPrice = calculatePercentageDealPrice(
+                                        product.getPrice(),
+                                        discountPercentage);
+
+                        validateDealPrice(
+                                        dealPrice,
+                                        product.getPrice());
+
+                        validateNoOverlap(
+                                        product.getId(),
+                                        startsAt,
+                                        endsAt);
+                }
+
+                LocalDateTime createdAt = LocalDateTime.now();
+
+                return products.stream()
+                                .map(product -> {
+                                        BigDecimal dealPrice = calculatePercentageDealPrice(
+                                                        product.getPrice(),
+                                                        discountPercentage);
+
+                                        ProductDeal deal = new ProductDeal(
+                                                        null,
+                                                        product.getId(),
+                                                        dealPrice,
+                                                        startsAt,
+                                                        endsAt,
+                                                        featured,
+                                                        createdAt);
+
+                                        ProductDeal savedDeal = productDealRepository.save(deal);
+
+                                        return toResponse(
+                                                        savedDeal,
+                                                        product,
+                                                        createdAt);
+                                })
+                                .toList();
+        }
+
+        @Transactional
         public ProductDealResponse updateDeal(
                         Long dealId,
                         UpdateProductDealRequest request) {
@@ -339,6 +436,58 @@ public class ProductDealApplicationService {
                                         "This product already has a deal "
                                                         + "during the selected period.");
                 }
+        }
+
+        private void validateDiscountPercentage(
+                        BigDecimal discountPercentage) {
+                if (discountPercentage == null) {
+                        throw new IllegalArgumentException(
+                                        "Discount percentage is required.");
+                }
+
+                if (discountPercentage.compareTo(BigDecimal.ZERO) <= 0
+                                || discountPercentage.compareTo(
+                                                BigDecimal.valueOf(100)) >= 0) {
+
+                        throw new IllegalArgumentException(
+                                        "Discount percentage must be greater than zero "
+                                                        + "and lower than 100.");
+                }
+        }
+
+        private void validateSchedule(
+                        LocalDateTime startsAt,
+                        LocalDateTime endsAt) {
+                if (startsAt == null || endsAt == null) {
+                        throw new IllegalArgumentException(
+                                        "Deal start and end times are required.");
+                }
+
+                if (!endsAt.isAfter(startsAt)) {
+                        throw new IllegalArgumentException(
+                                        "Deal end time must be after its start time.");
+                }
+        }
+
+        private BigDecimal calculatePercentageDealPrice(
+                        BigDecimal regularPrice,
+                        BigDecimal discountPercentage) {
+                BigDecimal remainingPercentage = BigDecimal.valueOf(100)
+                                .subtract(discountPercentage);
+
+                BigDecimal dealPrice = regularPrice
+                                .multiply(remainingPercentage)
+                                .divide(
+                                                BigDecimal.valueOf(100),
+                                                2,
+                                                RoundingMode.HALF_UP);
+
+                if (dealPrice.compareTo(BigDecimal.ZERO) <= 0) {
+                        throw new IllegalArgumentException(
+                                        "The percentage produces an invalid deal price.");
+                }
+
+                return dealPrice;
         }
 
         private void validateDealId(Long dealId) {

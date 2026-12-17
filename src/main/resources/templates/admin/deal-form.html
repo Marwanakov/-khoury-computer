@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
   <head
-    th:replace="~{fragments/head :: head(${formTitle}, '/css/pages/admin-deals.css')}"
+    th:replace="~{fragments/head :: head(${formTitle}, '/css/pages/admin-deals.css?v=2')}"
   >
   </head>
 
@@ -68,49 +68,112 @@
 
               <!-- Create mode -->
               <div th:unless="${editing}">
-                <div class="admin-deal-product-search">
-                  <label for="productSearch" class="form-label">
-                    Search for a product
-                  </label>
+                <div class="admin-deal-mode-grid">
+                  <div>
+                    <label for="categoryDeal" class="form-label">
+                      Apply deal to
+                    </label>
 
-                  <input
-                    id="productSearch"
-                    type="search"
-                    class="form-control"
-                    placeholder="Search by product name or price..."
-                    autocomplete="off"
-                    aria-describedby="productSearchStatus"
-                  />
-
-                  <div
-                    id="productSearchStatus"
-                    class="admin-deal-product-search-status"
-                    aria-live="polite"
-                  ></div>
+                    <select
+                      id="categoryDeal"
+                      class="form-select"
+                      th:field="*{categoryDeal}"
+                    >
+                      <option value="false">One product</option>
+                      <option value="true">Entire category</option>
+                    </select>
+                  </div>
                 </div>
 
-                <label for="productId" class="form-label"> Product </label>
-
-                <select
-                  id="productId"
-                  class="form-select"
-                  th:field="*{productId}"
-                  th:errorclass="is-invalid"
+                <!-- Single product selection -->
+                <div
+                  id="singleProductPanel"
+                  class="admin-deal-selection-panel"
+                  th:hidden="${dealForm.categoryDeal}"
                 >
-                  <option value="">Select a product</option>
+                  <div class="admin-deal-product-search">
+                    <label for="productSearch" class="form-label">
+                      Search for a product
+                    </label>
 
-                  <option
-                    th:each="product : ${products}"
-                    th:value="${product.id()}"
-                    th:text="|${product.name()} — ₪${#numbers.formatDecimal(product.price(), 0, 0)}|"
-                    th:attr="data-price=${product.price()}"
+                    <input
+                      id="productSearch"
+                      type="search"
+                      class="form-control"
+                      placeholder="Search by product name or price..."
+                      autocomplete="off"
+                      aria-describedby="productSearchStatus"
+                    />
+
+                    <div
+                      id="productSearchStatus"
+                      class="admin-deal-product-search-status"
+                      aria-live="polite"
+                    ></div>
+                  </div>
+
+                  <label for="productId" class="form-label"> Product </label>
+
+                  <select
+                    id="productId"
+                    class="form-select"
+                    th:field="*{productId}"
+                    th:errorclass="is-invalid"
                   >
-                    Product — ₪0
-                  </option>
-                </select>
+                    <option value="">Select a product</option>
 
-                <div class="invalid-feedback" th:errors="*{productId}">
-                  Product error
+                    <option
+                      th:each="product : ${products}"
+                      th:value="${product.id()}"
+                      th:text="|${product.name()} — ₪${#numbers.formatDecimal(product.price(), 0, 0)}|"
+                      th:attr="data-price=${product.price()}"
+                    >
+                      Product — ₪0
+                    </option>
+                  </select>
+
+                  <div class="invalid-feedback" th:errors="*{productId}">
+                    Product error
+                  </div>
+                </div>
+
+                <!-- Category selection -->
+                <div
+                  id="categoryPanel"
+                  class="admin-deal-selection-panel"
+                  th:hidden="${!dealForm.categoryDeal}"
+                >
+                  <label for="categoryId" class="form-label">
+                    Product category
+                  </label>
+
+                  <select
+                    id="categoryId"
+                    class="form-select"
+                    th:field="*{categoryId}"
+                    th:errorclass="is-invalid"
+                  >
+                    <option value="">Select a category</option>
+
+                    <option
+                      th:each="category : ${categories}"
+                      th:value="${category.id()}"
+                      th:text="${category.name()}"
+                    >
+                      Category
+                    </option>
+                  </select>
+
+                  <div class="invalid-feedback" th:errors="*{categoryId}">
+                    Category error
+                  </div>
+
+                  <div class="admin-category-deal-note">
+                    Every active product in this category will receive the same
+                    percentage discount. Products with an overlapping deal will
+                    prevent the operation so no partial category discount is
+                    created.
+                  </div>
                 </div>
 
                 <div class="form-text">
@@ -155,33 +218,98 @@
               <div class="admin-deal-form-heading">
                 <span>Offer pricing</span>
 
-                <h2>Set the deal price</h2>
+                <h2>Choose the discount</h2>
 
-                <p>
-                  The deal price must be greater than zero and lower than the
-                  product's regular price.
+                <p th:unless="${editing}">
+                  Enter an exact deal price for one product or apply a
+                  percentage discount.
                 </p>
+
+                <p th:if="${editing}">
+                  Update the exact discounted price for this deal.
+                </p>
+              </div>
+
+              <!-- Pricing method is selectable only while creating -->
+              <div th:unless="${editing}" class="admin-deal-pricing-method">
+                <label for="percentageDiscount" class="form-label">
+                  Discount method
+                </label>
+
+                <select
+                  id="percentageDiscount"
+                  class="form-select"
+                  th:field="*{percentageDiscount}"
+                >
+                  <option value="false">Set an exact deal price</option>
+                  <option value="true">Apply a percentage discount</option>
+                </select>
               </div>
 
               <div class="admin-deal-price-layout">
                 <div>
-                  <label for="dealPrice" class="form-label">
-                    Deal price (₪)
-                  </label>
+                  <!-- Exact price -->
+                  <div
+                    id="exactPricePanel"
+                    th:hidden="${!editing and dealForm.percentageDiscount}"
+                  >
+                    <label for="dealPrice" class="form-label">
+                      Deal price (₪)
+                    </label>
 
-                  <input
-                    id="dealPrice"
-                    type="number"
-                    class="form-control"
-                    th:field="*{dealPrice}"
-                    th:errorclass="is-invalid"
-                    min="0.01"
-                    step="0.01"
-                    placeholder="Example: 2499"
-                  />
+                    <input
+                      id="dealPrice"
+                      type="number"
+                      class="form-control"
+                      th:field="*{dealPrice}"
+                      th:errorclass="is-invalid"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="Example: 2499"
+                    />
 
-                  <div class="invalid-feedback" th:errors="*{dealPrice}">
-                    Deal price error
+                    <div class="invalid-feedback" th:errors="*{dealPrice}">
+                      Deal price error
+                    </div>
+                  </div>
+
+                  <!-- Percentage -->
+                  <div
+                    id="percentagePanel"
+                    th:unless="${editing}"
+                    th:hidden="${!dealForm.percentageDiscount}"
+                  >
+                    <label for="discountPercentage" class="form-label">
+                      Discount percentage
+                    </label>
+
+                    <div class="admin-percentage-input">
+                      <input
+                        id="discountPercentage"
+                        type="number"
+                        class="form-control"
+                        th:field="*{discountPercentage}"
+                        th:errorclass="is-invalid"
+                        min="0.01"
+                        max="99.99"
+                        step="0.01"
+                        placeholder="Example: 20"
+                      />
+
+                      <span aria-hidden="true">%</span>
+                    </div>
+
+                    <div
+                      class="invalid-feedback"
+                      th:errors="*{discountPercentage}"
+                    >
+                      Percentage error
+                    </div>
+
+                    <div class="form-text">
+                      Example: 20 means customers receive 20% off the regular
+                      price.
+                    </div>
                   </div>
                 </div>
 
@@ -195,7 +323,7 @@
                   </div>
 
                   <p id="dealSavingsPreview">
-                    Enter a deal price to calculate the customer's savings.
+                    Select a product and enter its discount.
                   </p>
                 </div>
               </div>
@@ -314,7 +442,19 @@
 
     <script th:inline="javascript">
       document.addEventListener("DOMContentLoaded", function () {
+        const editing = /*[[${editing}]]*/ false;
+        const editingRegularPrice = /*[[${editing ? deal.regularPrice() : 0}]]*/ 0;
+
+        const categoryDealSelect = document.getElementById("categoryDeal");
+
+        const singleProductPanel =
+          document.getElementById("singleProductPanel");
+
+        const categoryPanel = document.getElementById("categoryPanel");
+
         const productSelect = document.getElementById("productId");
+
+        const categorySelect = document.getElementById("categoryId");
 
         const productSearchInput = document.getElementById("productSearch");
 
@@ -322,13 +462,16 @@
           "productSearchStatus",
         );
 
-        const originalProductOptions = productSelect
-          ? Array.from(productSelect.options).map((option) =>
-              option.cloneNode(true),
-            )
-          : [];
+        const pricingMethodSelect =
+          document.getElementById("percentageDiscount");
+
+        const exactPricePanel = document.getElementById("exactPricePanel");
+
+        const percentagePanel = document.getElementById("percentagePanel");
 
         const dealPriceInput = document.getElementById("dealPrice");
+
+        const percentageInput = document.getElementById("discountPercentage");
 
         const regularPricePreview = document.getElementById(
           "regularPricePreview",
@@ -338,9 +481,11 @@
 
         const savingsPreview = document.getElementById("dealSavingsPreview");
 
-        const editing = /*[[${editing}]]*/ false;
-
-        const editingRegularPrice = /*[[${editing ? deal.regularPrice() : 0}]]*/ 0;
+        const originalProductOptions = productSelect
+          ? Array.from(productSelect.options).map((option) =>
+              option.cloneNode(true),
+            )
+          : [];
 
         function formatMoney(value) {
           return new Intl.NumberFormat("en-US", {
@@ -349,12 +494,20 @@
           }).format(value);
         }
 
+        function isCategoryDeal() {
+          return categoryDealSelect?.value === "true";
+        }
+
+        function isPercentageDiscount() {
+          return pricingMethodSelect?.value === "true";
+        }
+
         function getRegularPrice() {
           if (editing) {
             return Number(editingRegularPrice);
           }
 
-          if (!productSelect) {
+          if (!productSelect || isCategoryDeal()) {
             return 0;
           }
 
@@ -362,6 +515,66 @@
             productSelect.options[productSelect.selectedIndex];
 
           return Number(selectedOption?.dataset.price || 0);
+        }
+
+        function setPanelState(panel, visible) {
+          if (!panel) {
+            return;
+          }
+
+          panel.hidden = !visible;
+
+          panel.querySelectorAll("input, select, textarea").forEach((field) => {
+            field.disabled = !visible;
+          });
+        }
+
+        function updateSelectionMode() {
+          if (editing || !categoryDealSelect) {
+            return;
+          }
+
+          const categoryMode = isCategoryDeal();
+
+          setPanelState(singleProductPanel, !categoryMode);
+          setPanelState(categoryPanel, categoryMode);
+
+          if (categoryMode && pricingMethodSelect) {
+            pricingMethodSelect.value = "true";
+
+            const exactPriceOption = pricingMethodSelect.querySelector(
+              'option[value="false"]',
+            );
+
+            if (exactPriceOption) {
+              exactPriceOption.disabled = true;
+            }
+          } else if (pricingMethodSelect) {
+            const exactPriceOption = pricingMethodSelect.querySelector(
+              'option[value="false"]',
+            );
+
+            if (exactPriceOption) {
+              exactPriceOption.disabled = false;
+            }
+          }
+
+          updatePricingMode();
+        }
+
+        function updatePricingMode() {
+          if (editing) {
+            setPanelState(exactPricePanel, true);
+            updatePricePreview();
+            return;
+          }
+
+          const percentageMode = isPercentageDiscount();
+
+          setPanelState(exactPricePanel, !percentageMode);
+          setPanelState(percentagePanel, percentageMode);
+
+          updatePricePreview();
         }
 
         function filterProducts() {
@@ -409,21 +622,91 @@
         }
 
         function updatePricePreview() {
-          const regularPrice = getRegularPrice();
-          const dealPrice = Number(dealPriceInput?.value || 0);
+          if (!regularPricePreview || !dealPricePreview || !savingsPreview) {
+            return;
+          }
 
           savingsPreview.classList.remove("is-valid", "is-invalid");
+
+          if (!editing && isCategoryDeal()) {
+            const percentage = Number(percentageInput?.value || 0);
+
+            regularPricePreview.textContent = "Entire category";
+
+            dealPricePreview.textContent =
+              percentage > 0 ? formatMoney(percentage) + "% OFF" : "0% OFF";
+
+            if (percentage <= 0) {
+              savingsPreview.textContent =
+                "Enter the percentage applied to every active product.";
+              return;
+            }
+
+            if (percentage >= 100) {
+              savingsPreview.textContent =
+                "The discount percentage must be lower than 100.";
+              savingsPreview.classList.add("is-invalid");
+              return;
+            }
+
+            const selectedCategoryText =
+              categorySelect?.selectedOptions[0]?.textContent?.trim();
+
+            savingsPreview.textContent =
+              percentage +
+              "% will be deducted from every active product" +
+              (selectedCategoryText && categorySelect.value
+                ? " in " + selectedCategoryText + "."
+                : " in the selected category.");
+
+            savingsPreview.classList.add("is-valid");
+            return;
+          }
+
+          const regularPrice = getRegularPrice();
 
           if (regularPrice <= 0) {
             regularPricePreview.textContent = "Select a product";
 
-            dealPricePreview.textContent =
-              dealPrice > 0 ? "₪" + formatMoney(dealPrice) : "₪0";
+            dealPricePreview.textContent = "₪0";
 
             savingsPreview.textContent =
               "Select a product to calculate the customer's savings.";
 
             return;
+          }
+
+          let dealPrice;
+          let discountPercentage;
+
+          if (!editing && isPercentageDiscount()) {
+            discountPercentage = Number(percentageInput?.value || 0);
+
+            if (discountPercentage <= 0 || discountPercentage >= 100) {
+              regularPricePreview.textContent = "₪" + formatMoney(regularPrice);
+
+              dealPricePreview.textContent = "₪0";
+
+              savingsPreview.textContent =
+                discountPercentage >= 100
+                  ? "The discount percentage must be lower than 100."
+                  : "Enter a discount percentage.";
+
+              if (discountPercentage >= 100) {
+                savingsPreview.classList.add("is-invalid");
+              }
+
+              return;
+            }
+
+            dealPrice = regularPrice * (1 - discountPercentage / 100);
+          } else {
+            dealPrice = Number(dealPriceInput?.value || 0);
+
+            discountPercentage =
+              dealPrice > 0
+                ? Math.round(((regularPrice - dealPrice) / regularPrice) * 100)
+                : 0;
           }
 
           regularPricePreview.textContent = "₪" + formatMoney(regularPrice);
@@ -433,7 +716,9 @@
 
           if (dealPrice <= 0) {
             savingsPreview.textContent =
-              "Enter a deal price to calculate the customer's savings.";
+              editing || !isPercentageDiscount()
+                ? "Enter a deal price."
+                : "Enter a discount percentage.";
 
             return;
           }
@@ -443,37 +728,40 @@
               "The deal price must be lower than the regular price.";
 
             savingsPreview.classList.add("is-invalid");
-
             return;
           }
 
           const savings = regularPrice - dealPrice;
 
-          const discountPercentage = Math.round((savings / regularPrice) * 100);
-
           savingsPreview.textContent =
             "Customer saves ₪" +
             formatMoney(savings) +
             " — " +
-            discountPercentage +
+            formatMoney(discountPercentage) +
             "% off.";
 
           savingsPreview.classList.add("is-valid");
         }
 
-        if (productSearchInput) {
-          productSearchInput.addEventListener("input", filterProducts);
-        }
+        productSearchInput?.addEventListener("input", filterProducts);
 
-        if (productSelect) {
-          productSelect.addEventListener("change", updatePricePreview);
-        }
+        productSelect?.addEventListener("change", updatePricePreview);
 
-        if (dealPriceInput) {
-          dealPriceInput.addEventListener("input", updatePricePreview);
-        }
+        categorySelect?.addEventListener("change", updatePricePreview);
 
-        updatePricePreview();
+        categoryDealSelect?.addEventListener("change", updateSelectionMode);
+
+        pricingMethodSelect?.addEventListener("change", updatePricingMode);
+
+        dealPriceInput?.addEventListener("input", updatePricePreview);
+
+        percentageInput?.addEventListener("input", updatePricePreview);
+
+        if (editing) {
+          updatePricingMode();
+        } else {
+          updateSelectionMode();
+        }
       });
     </script>
   </body>

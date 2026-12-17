@@ -3,6 +3,7 @@ package com.khourycomputer.web.controller.admin;
 import com.khourycomputer.application.dto.deal.CreateProductDealRequest;
 import com.khourycomputer.application.dto.deal.ProductDealResponse;
 import com.khourycomputer.application.dto.deal.UpdateProductDealRequest;
+import com.khourycomputer.application.service.CategoryApplicationService;
 import com.khourycomputer.application.service.ProductApplicationService;
 import com.khourycomputer.application.service.ProductDealApplicationService;
 import com.khourycomputer.domain.enums.DealStatus;
@@ -23,419 +24,431 @@ import java.util.List;
 @Controller
 public class AdminProductDealController {
 
-    private final ProductDealApplicationService productDealApplicationService;
-    private final ProductApplicationService productApplicationService;
+        private final ProductDealApplicationService productDealApplicationService;
+        private final ProductApplicationService productApplicationService;
+        private final CategoryApplicationService categoryApplicationService;
 
-    public AdminProductDealController(
-            ProductDealApplicationService productDealApplicationService,
-            ProductApplicationService productApplicationService
-    ) {
-        this.productDealApplicationService =
-                productDealApplicationService;
+        public AdminProductDealController(
+                        ProductDealApplicationService productDealApplicationService,
+                        ProductApplicationService productApplicationService,
+                        CategoryApplicationService categoryApplicationService) {
+                this.productDealApplicationService = productDealApplicationService;
 
-        this.productApplicationService =
-                productApplicationService;
-    }
+                this.productApplicationService = productApplicationService;
 
-    @GetMapping("/admin/deals")
-    public String showDealsPage(Model model) {
-        List<ProductDealResponse> deals =
-                productDealApplicationService.listDeals();
-
-        List<ProductDealResponse> activeDeals = deals.stream()
-                .filter(deal ->
-                        deal.status() == DealStatus.ACTIVE
-                )
-                .toList();
-
-        List<ProductDealResponse> scheduledDeals = deals.stream()
-                .filter(deal ->
-                        deal.status() == DealStatus.SCHEDULED
-                )
-                .toList();
-
-        List<ProductDealResponse> expiredDeals = deals.stream()
-                .filter(deal ->
-                        deal.status() == DealStatus.EXPIRED
-                )
-                .toList();
-
-        long featuredDealCount = activeDeals.stream()
-                .filter(ProductDealResponse::featured)
-                .count();
-
-        model.addAttribute(
-                "activeDeals",
-                activeDeals
-        );
-
-        model.addAttribute(
-                "scheduledDeals",
-                scheduledDeals
-        );
-
-        model.addAttribute(
-                "expiredDeals",
-                expiredDeals
-        );
-
-        model.addAttribute(
-                "totalDealCount",
-                deals.size()
-        );
-
-        model.addAttribute(
-                "activeDealCount",
-                activeDeals.size()
-        );
-
-        model.addAttribute(
-                "scheduledDealCount",
-                scheduledDeals.size()
-        );
-
-        model.addAttribute(
-                "expiredDealCount",
-                expiredDeals.size()
-        );
-
-        model.addAttribute(
-                "featuredDealCount",
-                featuredDealCount
-        );
-
-        return "admin/deals";
-    }
-
-    @GetMapping("/admin/deals/new")
-    public String showCreateDealPage(Model model) {
-        if (!model.containsAttribute("dealForm")) {
-            AdminProductDealForm form =
-                    new AdminProductDealForm();
-
-            form.setStartsAt(
-                    LocalDateTime.now()
-                            .withSecond(0)
-                            .withNano(0)
-            );
-
-            form.setEndsAt(
-                    LocalDateTime.now()
-                            .plusDays(7)
-                            .withSecond(0)
-                            .withNano(0)
-            );
-
-            model.addAttribute(
-                    "dealForm",
-                    form
-            );
+                this.categoryApplicationService = categoryApplicationService;
         }
 
-        prepareCreateForm(model);
+        @GetMapping("/admin/deals")
+        public String showDealsPage(Model model) {
+                List<ProductDealResponse> deals = productDealApplicationService.listDeals();
 
-        return "admin/deal-form";
-    }
+                List<ProductDealResponse> activeDeals = deals.stream()
+                                .filter(deal -> deal.status() == DealStatus.ACTIVE)
+                                .toList();
 
-    @PostMapping("/admin/deals")
-    public String createDeal(
-            @Valid
-            @ModelAttribute("dealForm")
-            AdminProductDealForm dealForm,
-            BindingResult bindingResult,
-            Model model,
-            RedirectAttributes redirectAttributes
-    ) {
-        if (bindingResult.hasErrors()) {
-            prepareCreateForm(model);
-            return "admin/deal-form";
+                List<ProductDealResponse> scheduledDeals = deals.stream()
+                                .filter(deal -> deal.status() == DealStatus.SCHEDULED)
+                                .toList();
+
+                List<ProductDealResponse> expiredDeals = deals.stream()
+                                .filter(deal -> deal.status() == DealStatus.EXPIRED)
+                                .toList();
+
+                long featuredDealCount = activeDeals.stream()
+                                .filter(ProductDealResponse::featured)
+                                .count();
+
+                model.addAttribute(
+                                "activeDeals",
+                                activeDeals);
+
+                model.addAttribute(
+                                "scheduledDeals",
+                                scheduledDeals);
+
+                model.addAttribute(
+                                "expiredDeals",
+                                expiredDeals);
+
+                model.addAttribute(
+                                "totalDealCount",
+                                deals.size());
+
+                model.addAttribute(
+                                "activeDealCount",
+                                activeDeals.size());
+
+                model.addAttribute(
+                                "scheduledDealCount",
+                                scheduledDeals.size());
+
+                model.addAttribute(
+                                "expiredDealCount",
+                                expiredDeals.size());
+
+                model.addAttribute(
+                                "featuredDealCount",
+                                featuredDealCount);
+
+                return "admin/deals";
         }
 
-        try {
-            ProductDealResponse createdDeal =
-                    productDealApplicationService.createDeal(
-                            new CreateProductDealRequest(
-                                    dealForm.getProductId(),
-                                    dealForm.getDealPrice(),
-                                    dealForm.getStartsAt(),
-                                    dealForm.getEndsAt(),
-                                    dealForm.isFeatured()
-                            )
-                    );
+        @GetMapping("/admin/deals/new")
+        public String showCreateDealPage(Model model) {
+                if (!model.containsAttribute("dealForm")) {
+                        AdminProductDealForm form = new AdminProductDealForm();
 
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Deal for \""
-                            + createdDeal.productName()
-                            + "\" was created successfully."
-            );
+                        form.setStartsAt(
+                                        LocalDateTime.now()
+                                                        .withSecond(0)
+                                                        .withNano(0));
 
-            return "redirect:/admin/deals";
+                        form.setEndsAt(
+                                        LocalDateTime.now()
+                                                        .plusDays(7)
+                                                        .withSecond(0)
+                                                        .withNano(0));
 
-        } catch (IllegalArgumentException
-                 | IllegalStateException exception) {
+                        model.addAttribute(
+                                        "dealForm",
+                                        form);
+                }
 
-            bindingResult.reject(
-                    "deal.creation.failed",
-                    exception.getMessage()
-            );
+                prepareCreateForm(model);
 
-            prepareCreateForm(model);
-
-            return "admin/deal-form";
-        }
-    }
-
-    @GetMapping("/admin/deals/{dealId}/edit")
-    public String showEditDealPage(
-            @PathVariable Long dealId,
-            Model model
-    ) {
-        ProductDealResponse deal =
-                productDealApplicationService.getDealById(
-                        dealId
-                );
-
-        if (!model.containsAttribute("dealForm")) {
-            model.addAttribute(
-                    "dealForm",
-                    toAdminProductDealForm(deal)
-            );
+                return "admin/deal-form";
         }
 
-        prepareEditForm(
-                model,
-                deal
-        );
+        @PostMapping("/admin/deals")
+        public String createDeal(
+                        @Valid @ModelAttribute("dealForm") AdminProductDealForm dealForm,
+                        BindingResult bindingResult,
+                        Model model,
+                        RedirectAttributes redirectAttributes) {
+                validateCreateForm(
+                                dealForm,
+                                bindingResult);
 
-        return "admin/deal-form";
-    }
+                if (bindingResult.hasErrors()) {
+                        prepareCreateForm(model);
+                        return "admin/deal-form";
+                }
 
-    @PostMapping("/admin/deals/{dealId}")
-    public String updateDeal(
-            @PathVariable Long dealId,
-            @Valid
-            @ModelAttribute("dealForm")
-            AdminProductDealForm dealForm,
-            BindingResult bindingResult,
-            Model model,
-            RedirectAttributes redirectAttributes
-    ) {
-        ProductDealResponse existingDeal =
-                productDealApplicationService.getDealById(
-                        dealId
-                );
+                try {
+                        if (dealForm.isCategoryDeal()) {
+                                List<ProductDealResponse> createdDeals = productDealApplicationService
+                                                .createCategoryDeals(
+                                                                dealForm.getCategoryId(),
+                                                                dealForm.getDiscountPercentage(),
+                                                                dealForm.getStartsAt(),
+                                                                dealForm.getEndsAt(),
+                                                                dealForm.isFeatured());
 
-        if (bindingResult.hasErrors()) {
-            prepareEditForm(
-                    model,
-                    existingDeal
-            );
+                                redirectAttributes.addFlashAttribute(
+                                                "successMessage",
+                                                createdDeals.size()
+                                                                + " category deals were created successfully.");
 
-            return "admin/deal-form";
+                                return "redirect:/admin/deals";
+                        }
+
+                        ProductDealResponse createdDeal;
+
+                        if (dealForm.isPercentageDiscount()) {
+                                createdDeal = productDealApplicationService
+                                                .createPercentageDeal(
+                                                                dealForm.getProductId(),
+                                                                dealForm.getDiscountPercentage(),
+                                                                dealForm.getStartsAt(),
+                                                                dealForm.getEndsAt(),
+                                                                dealForm.isFeatured());
+                        } else {
+                                createdDeal = productDealApplicationService
+                                                .createDeal(
+                                                                new CreateProductDealRequest(
+                                                                                dealForm.getProductId(),
+                                                                                dealForm.getDealPrice(),
+                                                                                dealForm.getStartsAt(),
+                                                                                dealForm.getEndsAt(),
+                                                                                dealForm.isFeatured()));
+                        }
+
+                        redirectAttributes.addFlashAttribute(
+                                        "successMessage",
+                                        "Deal for \""
+                                                        + createdDeal.productName()
+                                                        + "\" was created successfully.");
+
+                        return "redirect:/admin/deals";
+
+                } catch (IllegalArgumentException
+                                | IllegalStateException exception) {
+
+                        bindingResult.reject(
+                                        "deal.creation.failed",
+                                        exception.getMessage());
+
+                        prepareCreateForm(model);
+
+                        return "admin/deal-form";
+                }
         }
 
-        try {
-            ProductDealResponse updatedDeal =
-                    productDealApplicationService.updateDeal(
-                            dealId,
-                            new UpdateProductDealRequest(
-                                    dealForm.getDealPrice(),
-                                    dealForm.getStartsAt(),
-                                    dealForm.getEndsAt(),
-                                    dealForm.isFeatured()
-                            )
-                    );
+        @GetMapping("/admin/deals/{dealId}/edit")
+        public String showEditDealPage(
+                        @PathVariable Long dealId,
+                        Model model) {
+                ProductDealResponse deal = productDealApplicationService.getDealById(
+                                dealId);
 
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Deal for \""
-                            + updatedDeal.productName()
-                            + "\" was updated successfully."
-            );
+                if (!model.containsAttribute("dealForm")) {
+                        model.addAttribute(
+                                        "dealForm",
+                                        toAdminProductDealForm(deal));
+                }
 
-            return "redirect:/admin/deals";
+                prepareEditForm(
+                                model,
+                                deal);
 
-        } catch (IllegalArgumentException
-                 | IllegalStateException exception) {
-
-            bindingResult.reject(
-                    "deal.update.failed",
-                    exception.getMessage()
-            );
-
-            prepareEditForm(
-                    model,
-                    existingDeal
-            );
-
-            return "admin/deal-form";
-        }
-    }
-
-    @PostMapping("/admin/deals/{dealId}/end")
-    public String endDeal(
-            @PathVariable Long dealId,
-            RedirectAttributes redirectAttributes
-    ) {
-        try {
-            ProductDealResponse endedDeal =
-                    productDealApplicationService.endDeal(
-                            dealId
-                    );
-
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Deal for \""
-                            + endedDeal.productName()
-                            + "\" was ended successfully."
-            );
-
-        } catch (IllegalArgumentException
-                 | IllegalStateException exception) {
-
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    exception.getMessage()
-            );
+                return "admin/deal-form";
         }
 
-        return "redirect:/admin/deals";
-    }
+        @PostMapping("/admin/deals/{dealId}")
+        public String updateDeal(
+                        @PathVariable Long dealId,
+                        @Valid @ModelAttribute("dealForm") AdminProductDealForm dealForm,
+                        BindingResult bindingResult,
+                        Model model,
+                        RedirectAttributes redirectAttributes) {
+                ProductDealResponse existingDeal = productDealApplicationService.getDealById(
+                                dealId);
 
-    @PostMapping("/admin/deals/{dealId}/delete")
-    public String deleteDeal(
-            @PathVariable Long dealId,
-            RedirectAttributes redirectAttributes
-    ) {
-        try {
-            ProductDealResponse deal =
-                    productDealApplicationService.getDealById(
-                            dealId
-                    );
+                if (dealForm.getDealPrice() == null) {
+                        bindingResult.rejectValue(
+                                        "dealPrice",
+                                        "deal.price.required",
+                                        "Deal price is required.");
+                }
 
-            productDealApplicationService.deleteDeal(
-                    dealId
-            );
+                if (bindingResult.hasErrors()) {
+                        prepareEditForm(
+                                        model,
+                                        existingDeal);
 
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Deal for \""
-                            + deal.productName()
-                            + "\" was deleted successfully."
-            );
+                        return "admin/deal-form";
+                }
 
-        } catch (IllegalArgumentException
-                 | IllegalStateException exception) {
+                try {
+                        ProductDealResponse updatedDeal = productDealApplicationService.updateDeal(
+                                        dealId,
+                                        new UpdateProductDealRequest(
+                                                        dealForm.getDealPrice(),
+                                                        dealForm.getStartsAt(),
+                                                        dealForm.getEndsAt(),
+                                                        dealForm.isFeatured()));
 
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    exception.getMessage()
-            );
+                        redirectAttributes.addFlashAttribute(
+                                        "successMessage",
+                                        "Deal for \""
+                                                        + updatedDeal.productName()
+                                                        + "\" was updated successfully.");
+
+                        return "redirect:/admin/deals";
+
+                } catch (IllegalArgumentException
+                                | IllegalStateException exception) {
+
+                        bindingResult.reject(
+                                        "deal.update.failed",
+                                        exception.getMessage());
+
+                        prepareEditForm(
+                                        model,
+                                        existingDeal);
+
+                        return "admin/deal-form";
+                }
         }
 
-        return "redirect:/admin/deals";
-    }
+        @PostMapping("/admin/deals/{dealId}/end")
+        public String endDeal(
+                        @PathVariable Long dealId,
+                        RedirectAttributes redirectAttributes) {
+                try {
+                        ProductDealResponse endedDeal = productDealApplicationService.endDeal(
+                                        dealId);
 
-    private void prepareCreateForm(Model model) {
-        addProductOptions(model);
+                        redirectAttributes.addFlashAttribute(
+                                        "successMessage",
+                                        "Deal for \""
+                                                        + endedDeal.productName()
+                                                        + "\" was ended successfully.");
 
-        model.addAttribute(
-                "formTitle",
-                "Create Deal"
-        );
+                } catch (IllegalArgumentException
+                                | IllegalStateException exception) {
 
-        model.addAttribute(
-                "formDescription",
-                "Select a product, set a genuine discounted price, and choose when the offer should run."
-        );
+                        redirectAttributes.addFlashAttribute(
+                                        "errorMessage",
+                                        exception.getMessage());
+                }
 
-        model.addAttribute(
-                "submitLabel",
-                "Create Deal"
-        );
+                return "redirect:/admin/deals";
+        }
 
-        model.addAttribute(
-                "formAction",
-                "/admin/deals"
-        );
+        @PostMapping("/admin/deals/{dealId}/delete")
+        public String deleteDeal(
+                        @PathVariable Long dealId,
+                        RedirectAttributes redirectAttributes) {
+                try {
+                        ProductDealResponse deal = productDealApplicationService.getDealById(
+                                        dealId);
 
-        model.addAttribute(
-                "editing",
-                false
-        );
-    }
+                        productDealApplicationService.deleteDeal(
+                                        dealId);
 
-    private void prepareEditForm(
-            Model model,
-            ProductDealResponse deal
-    ) {
-        addProductOptions(model);
+                        redirectAttributes.addFlashAttribute(
+                                        "successMessage",
+                                        "Deal for \""
+                                                        + deal.productName()
+                                                        + "\" was deleted successfully.");
 
-        model.addAttribute(
-                "formTitle",
-                "Edit Deal"
-        );
+                } catch (IllegalArgumentException
+                                | IllegalStateException exception) {
 
-        model.addAttribute(
-                "formDescription",
-                "Update the discounted price, schedule, or homepage visibility."
-        );
+                        redirectAttributes.addFlashAttribute(
+                                        "errorMessage",
+                                        exception.getMessage());
+                }
 
-        model.addAttribute(
-                "submitLabel",
-                "Save Changes"
-        );
+                return "redirect:/admin/deals";
+        }
 
-        model.addAttribute(
-                "formAction",
-                "/admin/deals/" + deal.id()
-        );
+        private void validateCreateForm(
+                        AdminProductDealForm dealForm,
+                        BindingResult bindingResult) {
+                if (dealForm.isCategoryDeal()) {
+                        if (dealForm.getCategoryId() == null) {
+                                bindingResult.rejectValue(
+                                                "categoryId",
+                                                "deal.category.required",
+                                                "A product category must be selected.");
+                        }
 
-        model.addAttribute(
-                "editing",
-                true
-        );
+                        if (!dealForm.isPercentageDiscount()) {
+                                bindingResult.reject(
+                                                "deal.category.percentage.required",
+                                                "Category deals must use a percentage discount.");
+                        }
+                } else if (dealForm.getProductId() == null) {
+                        bindingResult.rejectValue(
+                                        "productId",
+                                        "deal.product.required",
+                                        "A product must be selected.");
+                }
 
-        model.addAttribute(
-                "deal",
-                deal
-        );
-    }
+                if (dealForm.isPercentageDiscount()) {
+                        if (dealForm.getDiscountPercentage() == null) {
+                                bindingResult.rejectValue(
+                                                "discountPercentage",
+                                                "deal.percentage.required",
+                                                "Discount percentage is required.");
+                        }
+                } else if (dealForm.getDealPrice() == null) {
+                        bindingResult.rejectValue(
+                                        "dealPrice",
+                                        "deal.price.required",
+                                        "Deal price is required.");
+                }
+        }
 
-    private void addProductOptions(Model model) {
-        model.addAttribute(
-                "products",
-                productApplicationService.listProducts()
-        );
-    }
+        private void prepareCreateForm(Model model) {
+                addProductOptions(model);
 
-    private AdminProductDealForm toAdminProductDealForm(
-            ProductDealResponse deal
-    ) {
-        AdminProductDealForm form =
-                new AdminProductDealForm();
+                model.addAttribute(
+                                "categories",
+                                categoryApplicationService.listCategories());
 
-        form.setProductId(
-                deal.productId()
-        );
+                model.addAttribute(
+                                "formTitle",
+                                "Create Deal");
 
-        form.setDealPrice(
-                deal.dealPrice()
-        );
+                model.addAttribute(
+                                "formDescription",
+                                "Select a product, set a genuine discounted price, and choose when the offer should run.");
 
-        form.setStartsAt(
-                deal.startsAt()
-        );
+                model.addAttribute(
+                                "submitLabel",
+                                "Create Deal");
 
-        form.setEndsAt(
-                deal.endsAt()
-        );
+                model.addAttribute(
+                                "formAction",
+                                "/admin/deals");
 
-        form.setFeatured(
-                deal.featured()
-        );
+                model.addAttribute(
+                                "editing",
+                                false);
+        }
 
-        return form;
-    }
+        private void prepareEditForm(
+                        Model model,
+                        ProductDealResponse deal) {
+                addProductOptions(model);
+
+                model.addAttribute(
+                                "formTitle",
+                                "Edit Deal");
+
+                model.addAttribute(
+                                "formDescription",
+                                "Update the discounted price, schedule, or homepage visibility.");
+
+                model.addAttribute(
+                                "submitLabel",
+                                "Save Changes");
+
+                model.addAttribute(
+                                "formAction",
+                                "/admin/deals/" + deal.id());
+
+                model.addAttribute(
+                                "editing",
+                                true);
+
+                model.addAttribute(
+                                "deal",
+                                deal);
+        }
+
+        private void addProductOptions(Model model) {
+                model.addAttribute(
+                                "products",
+                                productApplicationService.listProducts());
+        }
+
+        private AdminProductDealForm toAdminProductDealForm(
+                        ProductDealResponse deal) {
+                AdminProductDealForm form = new AdminProductDealForm();
+
+                form.setCategoryDeal(false);
+                form.setPercentageDiscount(false);
+
+                form.setProductId(
+                                deal.productId());
+
+                form.setDealPrice(
+                                deal.dealPrice());
+
+                form.setStartsAt(
+                                deal.startsAt());
+
+                form.setEndsAt(
+                                deal.endsAt());
+
+                form.setFeatured(
+                                deal.featured());
+
+                return form;
+        }
 }
