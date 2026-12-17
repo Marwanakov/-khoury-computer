@@ -75,14 +75,16 @@
                           th:src="${slide.desktopImageUrl()}"
                           th:alt="${slide.altText()}"
                           th:attr="
-                loading=${slideIteration.first
-                  ? 'eager'
-                  : 'lazy'},
-                fetchpriority=${slideIteration.first
-                  ? 'high'
-                  : 'auto'}
-              "
-                          decoding="async"
+    loading=${slideIteration.first
+      ? 'eager'
+      : 'lazy'},
+    fetchpriority=${slideIteration.first
+      ? 'high'
+      : 'low'},
+    decoding=${slideIteration.first
+      ? 'sync'
+      : 'async'}
+  "
                         />
                       </picture>
 
@@ -104,14 +106,16 @@
                           th:src="${slide.desktopImageUrl()}"
                           th:alt="${slide.altText()}"
                           th:attr="
-                loading=${slideIteration.first
-                  ? 'eager'
-                  : 'lazy'},
-                fetchpriority=${slideIteration.first
-                  ? 'high'
-                  : 'auto'}
-              "
-                          decoding="async"
+    loading=${slideIteration.first
+      ? 'eager'
+      : 'lazy'},
+    fetchpriority=${slideIteration.first
+      ? 'high'
+      : 'low'},
+    decoding=${slideIteration.first
+      ? 'sync'
+      : 'async'}
+  "
                         />
                       </picture>
 
@@ -600,7 +604,8 @@
             and !#strings.isEmpty(brand.logoUrl())}"
                   th:src="${brand.logoUrl()}"
                   th:alt="${brand.name()}"
-                  loading="eager"
+                  loading="lazy"
+                  fetchpriority="low"
                   decoding="async"
                 />
 
@@ -627,7 +632,8 @@
             and !#strings.isEmpty(brand.logoUrl())}"
                   th:src="${brand.logoUrl()}"
                   alt=""
-                  loading="eager"
+                  loading="lazy"
+                  fetchpriority="low"
                   decoding="async"
                 />
 

@@ -89,31 +89,56 @@ document.addEventListener("DOMContentLoaded", () => {
         return clone;
       };
 
-      const leadingFragment =
-        document.createDocumentFragment();
+      /*
+ * Only clone enough cards to cover the visible
+ * viewport and provide a small scrolling buffer.
+ */
+const cloneBufferSize = Math.min(
+  originalCards.length,
+  Math.max(
+    4,
+    Math.ceil(
+      viewport.clientWidth / getCardStep(),
+    ) + 2,
+  ),
+);
 
-      const trailingFragment =
-        document.createDocumentFragment();
+const leadingCards = originalCards.slice(
+  -cloneBufferSize,
+);
 
-      originalCards.forEach((card) => {
-        leadingFragment.appendChild(
-          createClone(card),
-        );
+const trailingCards = originalCards.slice(
+  0,
+  cloneBufferSize,
+);
 
-        trailingFragment.appendChild(
-          createClone(card),
-        );
-      });
+const leadingFragment =
+  document.createDocumentFragment();
 
-      track.prepend(leadingFragment);
-      track.append(trailingFragment);
+const trailingFragment =
+  document.createDocumentFragment();
+
+leadingCards.forEach((card) => {
+  leadingFragment.appendChild(
+    createClone(card),
+  );
+});
+
+trailingCards.forEach((card) => {
+  trailingFragment.appendChild(
+    createClone(card),
+  );
+});
+
+track.prepend(leadingFragment);
+track.append(trailingFragment);
 
       let repositioning = false;
       let scrollFinishedTimer = null;
       let resizeTimer = null;
 
       const originalStart = () =>
-        getOriginalWidth();
+  cloneBufferSize * getCardStep();
 
       const originalEnd = () =>
         originalStart() + getOriginalWidth();

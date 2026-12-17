@@ -7,6 +7,39 @@
 
     <title th:text="${pageTitle} + ' | Khoury Computer'">Khoury Computer</title>
 
+    <!-- Prioritize the first homepage hero image -->
+    <link
+      th:if="${pageTitle == 'Home'
+    and heroSlides != null
+    and !#lists.isEmpty(heroSlides)}"
+      rel="preload"
+      as="image"
+      th:href="${heroSlides[0].mobileImageUrl()}"
+      media="(max-width: 575.98px)"
+      fetchpriority="high"
+    />
+
+    <link
+      th:if="${pageTitle == 'Home'
+    and heroSlides != null
+    and !#lists.isEmpty(heroSlides)}"
+      rel="preload"
+      as="image"
+      th:href="${heroSlides[0].desktopImageUrl()}"
+      media="(min-width: 576px)"
+      fetchpriority="high"
+    />
+
+    <link
+      th:if="${pageTitle == 'Home'
+    and (heroSlides == null
+      or #lists.isEmpty(heroSlides))}"
+      rel="preload"
+      as="image"
+      th:href="@{/images/home/computer-shop-hero.webp}"
+      fetchpriority="high"
+    />
+
     <!-- Website icons -->
     <link rel="icon" type="image/x-icon" th:href="@{/favicon.ico}" />
 
@@ -39,7 +72,7 @@
     <!-- Page-specific styles -->
     <link rel="stylesheet" th:href="@{${pageCss}}" />
 
-    <!-- Google Analytics -->
+    <!-- Deferred analytics -->
     <script>
       const analyticsExcludedPaths = ["/admin", "/login"];
 
@@ -47,7 +80,12 @@
         window.location.pathname.startsWith(path),
       );
 
-      if (shouldTrack) {
+      function loadAnalytics() {
+        if (!shouldTrack) {
+          return;
+        }
+
+        /* Google Analytics */
         window.dataLayer = window.dataLayer || [];
 
         window.gtag = function () {
@@ -58,23 +96,21 @@
         gtag("config", "G-2VB3WKKRT1");
 
         const analyticsScript = document.createElement("script");
+
         analyticsScript.async = true;
         analyticsScript.src =
           "https://www.googletagmanager.com/gtag/js?id=G-2VB3WKKRT1";
 
         document.head.appendChild(analyticsScript);
-      }
-    </script>
 
-    <!-- Microsoft Clarity -->
-    <script>
-      if (shouldTrack) {
+        /* Microsoft Clarity */
         (function (c, l, a, r, i, t, y) {
           c[a] =
             c[a] ||
             function () {
               (c[a].q = c[a].q || []).push(arguments);
             };
+
           t = l.createElement(r);
           t.async = 1;
           t.src = "https://www.clarity.ms/tag/" + i;
@@ -82,6 +118,20 @@
           y.parentNode.insertBefore(t, y);
         })(window, document, "clarity", "script", "ysyykh5a1m");
       }
+
+      window.addEventListener(
+        "load",
+        function () {
+          if ("requestIdleCallback" in window) {
+            window.requestIdleCallback(loadAnalytics, {
+              timeout: 2000,
+            });
+          } else {
+            window.setTimeout(loadAnalytics, 500);
+          }
+        },
+        { once: true },
+      );
     </script>
   </head>
 </html>
